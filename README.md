@@ -2,6 +2,8 @@
 
 Auction house tools for DonutSMP, as a client-side Fabric mod.
 
+Part of [DonutMaparts](https://exdede.xyz/maparts), the mapart wall for DonutSMP.
+
 
 ## Features
 
