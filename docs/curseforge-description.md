@@ -1,4 +1,4 @@
-Questions, bugs or ideas? Join the [Discord](https://discord.gg/V8Z4JtyJgx).
+Questions, bugs or ideas? Join the [Discord](https://discord.gg/nJj5aDQFTp).
 
 # AHTools
 
@@ -44,7 +44,7 @@ English and Polski.
 
 ## Help and links
 
-- Discord: https://discord.gg/V8Z4JtyJgx
+- Discord: https://discord.gg/nJj5aDQFTp
 - Source and issues: https://github.com/exdede/ahtools
 
 MIT licensed.

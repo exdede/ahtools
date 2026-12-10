@@ -137,6 +137,11 @@ The jar lands in `build/libs/`. Files that do not touch Minecraft must be
 identical in every version directory; `scripts/check-drift.sh` checks that, and
 CI runs it on every push.
 
+## Help
+
+Questions, bugs or ideas: [Discord](https://discord.gg/aP2HKx6GJs) or the
+[issue tracker](https://github.com/exdede/ahtools/issues).
+
 ## License
 
 MIT.
