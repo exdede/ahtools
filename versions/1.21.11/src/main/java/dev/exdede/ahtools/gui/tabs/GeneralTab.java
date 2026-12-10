@@ -24,6 +24,8 @@ public final class GeneralTab {
                 .withTooltip(Tr.t("ahtools.tip.debug_logging")),
             Rows.cycle(Tr.t("ahtools.general.accent"), Configs.General.GUI_ACCENT, "ahtools.accent.")
                 .withTooltip(Tr.t("ahtools.tip.accent")),
+            Rows.cycle(Tr.t("ahtools.general.server_profile"), Configs.General.SERVER_PROFILE, "ahtools.profile.")
+                .withTooltip(Tr.t("ahtools.tip.server_profile")),
             Rows.toggle(Tr.t("ahtools.general.hud"), Configs.General.HUD_ENABLED)
                 .withTooltip(Tr.t("ahtools.tip.hud")),
             Rows.toggle(Tr.t("ahtools.general.hud_rate"), Configs.General.HUD_SHOW_RATE)

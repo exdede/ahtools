@@ -1,5 +1,8 @@
 package dev.exdede.ahtools.tracker;
 
+import dev.exdede.ahtools.seller.ServerProfile;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -8,6 +11,17 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SaleTrackerTest {
+    // These cases are the lines captured on one server, so they run against its preset.
+    @BeforeEach
+    void usePresetProfile() {
+        ServerProfile.activate(ServerProfile.DONUTSMP);
+    }
+
+    @AfterEach
+    void restoreDefaultProfile() {
+        ServerProfile.activate(ServerProfile.STANDARD);
+    }
+
     @TempDir Path dir;
 
     private String activePreset;

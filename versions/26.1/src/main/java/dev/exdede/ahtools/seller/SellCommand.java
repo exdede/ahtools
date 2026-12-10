@@ -3,8 +3,9 @@ package dev.exdede.ahtools.seller;
 /**
  * The one place in this mod that builds a sell command string. Price is a long
  * rather than text, so no untrusted string can ever reach a command: only an
- * in-range integer gets through, and the output is exactly "/ah sell <price>"
- * with no other tokens.
+ * in-range integer gets through, and the output is exactly the active
+ * profile's template ("/ah sell {price}" unless the player changed it) with the
+ * price filled in and no other tokens.
  *
  * Both bounds matter. The preset cap is the user's own ceiling for that item;
  * the absolute ceiling is the backstop for a cap that was itself mis-typed.
@@ -25,6 +26,6 @@ public final class SellCommand {
         if (price > ABSOLUTE_MAX_PRICE) {
             throw new IllegalArgumentException("price " + price + " exceeds the absolute ceiling " + ABSOLUTE_MAX_PRICE);
         }
-        return "/ah sell " + price;
+        return ServerProfile.active().sellCommand(price);
     }
 }

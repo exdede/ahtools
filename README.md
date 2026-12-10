@@ -1,14 +1,14 @@
 # AHTools
 
-Auction house tools for DonutSMP, as a client-side Fabric mod.
-
-Part of [DonutMaparts](https://exdede.xyz/maparts), the mapart wall for DonutSMP.
-
+Auction house tools as a client-side Fabric mod: a hotbar seller, a sales
+tracker and a profit HUD. The sell command and the chat lines it reads are
+set per server, with a built-in Standard profile, presets for specific servers
+and a custom profile file for any other server.
 
 ## Features
 
-- **AH Seller** lists the items in your hotbar with `/ah sell <price>`, one
-  slot at a time, at a fixed price or a random price from a range. Set the
+- **AH Seller** lists the items in your hotbar with the profile's sell command
+  (`/ah sell <price>` by default), one slot at a time, at a fixed price or a random price from a range. Set the
   preset's expected item and it only ever sells that item.
 - **Presets** keep a price, a delay and a cost per item for each thing you sell.
 - **Sales tracker** reads the server's sale lines and keeps revenue, cost and
@@ -17,7 +17,9 @@ Part of [DonutMaparts](https://exdede.xyz/maparts), the mapart wall for DonutSMP
   screen.
 - **Command spammer** repeats a list of commands in order.
 
-The mod is built for DonutSMP's chat lines and does nothing useful elsewhere.
+The seller and the tracker only understand the chat lines of the active server
+profile (see below). On a server whose lines match none of them, pick the custom
+profile and describe them.
 
 ## Supported versions
 
@@ -40,6 +42,40 @@ Bind the keys in Options, Controls, AHTools. The GUI key opens a draggable
 panel with tabs down the left edge: General, AH Seller, Presets, Statistics and
 Spammer. Hover any setting or button for a short explanation. Session profit
 shows at the top of the screen; move it from General, Reposition HUD.
+
+## Server profiles
+
+A profile is the sell command plus the chat lines the mod reads: a sale, a
+listing confirmation, a full listing book, a refused price, an empty hand and,
+where a server has them, a command cooldown. Pick one in the General tab,
+Server profile:
+
+- **Standard** (default for new installs): `/ah sell <price>` and the basic
+  auction house lines.
+- **DonutSMP**: Standard plus that server's extra lines (command cooldown,
+  unknown command message, offline auction payouts). Installs from before
+  profiles existed are switched to this preset automatically, so nothing
+  changes for them.
+- **Custom file**: reads `.minecraft/config/ahtools/profile.json`. The file is
+  created with the Standard values the first time you pick it. Set only what
+  differs; anything missing or invalid keeps the Standard value.
+
+```json
+{
+  "name": "My server",
+  "sellCommand": "/auction sell {price}",
+  "patterns": {
+    "sale": "^(?<buyer>\\w+) purchased (?<item>.+?) for (?<money>\\$[\\d,.]+[KMB]?)$",
+    "listingsFull": ""
+  }
+}
+```
+
+`sellCommand` must start with `/` and hold `{price}` exactly once. Patterns are
+regular expressions matched against the whole line, ignoring case. `sale` needs
+the groups `item` and `money`, `listed` needs `qty`, `item` and `money`,
+`auction` needs `money`, `cooldownSeconds` needs `seconds`. An empty string
+switches a signal off. Cycle the profile away and back to reload the file.
 
 ## Safety
 

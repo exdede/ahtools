@@ -3,7 +3,7 @@
   "id": "ahtools",
   "version": "${version}",
   "name": "AHTools",
-  "description": "Auction house tools for DonutSMP: hotbar seller, sales tracker, profit HUD, command spammer.",
+  "description": "Auction house tools: a hotbar seller, a sales tracker with profit HUD and a command spammer, with chat lines and sell command set per server.",
   "authors": [
     "exdede"
   ],

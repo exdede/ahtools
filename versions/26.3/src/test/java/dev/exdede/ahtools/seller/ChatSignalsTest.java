@@ -1,9 +1,22 @@
 package dev.exdede.ahtools.seller;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ChatSignalsTest {
+    // These cases are the lines captured on one server, so they run against its preset.
+    @BeforeEach
+    void usePresetProfile() {
+        ServerProfile.activate(ServerProfile.DONUTSMP);
+    }
+
+    @AfterEach
+    void restoreDefaultProfile() {
+        ServerProfile.activate(ServerProfile.STANDARD);
+    }
+
     @Test
     void classifiesListingsFull() {
         assertEquals(ChatSignals.Kind.LISTINGS_FULL,
@@ -68,7 +81,7 @@ class ChatSignalsTest {
 
     @Test
     void whispersAndPlayerChatNeverDriveTheSeller() {
-        // Scam bots whisper every player on DonutSMP all day, so anything a
+        // Scam bots whisper every player on a busy server all day, so anything a
         // stranger can type must classify as noise.
         assertEquals(ChatSignals.Kind.NONE, ChatSignals.classify("Olrun whispers to you: price is too high"));
         assertEquals(ChatSignals.Kind.NONE, ChatSignals.classify("Olrun whispers to you: That price is too high"));

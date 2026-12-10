@@ -166,4 +166,18 @@ class SettingsFileTest {
         SettingsFile.save(file, sections(delay));
         assertTrue(Files.readString(file, StandardCharsets.UTF_8).contains("\"schemaVersion\": 1"));
     }
+
+    @Test
+    void hasKeyTellsASavedValueFromAMissingOne(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("ahtools.json");
+        assertFalse(SettingsFile.hasKey(file, "General", "serverProfile"), "no file");
+
+        Files.writeString(file, "{\"General\":{\"debugLogging\":true}}", StandardCharsets.UTF_8);
+        assertTrue(SettingsFile.hasKey(file, "General", "debugLogging"));
+        assertFalse(SettingsFile.hasKey(file, "General", "serverProfile"));
+        assertFalse(SettingsFile.hasKey(file, "Other", "debugLogging"));
+
+        Files.writeString(file, "{ not json", StandardCharsets.UTF_8);
+        assertFalse(SettingsFile.hasKey(file, "General", "debugLogging"), "unreadable file");
+    }
 }

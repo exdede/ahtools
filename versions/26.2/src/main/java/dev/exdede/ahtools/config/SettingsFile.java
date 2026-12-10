@@ -63,6 +63,24 @@ public final class SettingsFile {
         }
     }
 
+    /**
+     * Whether the file holds a value under section and key, read or not. Lets a
+     * caller tell "the player chose the default" from "an older build wrote
+     * this file and never knew the setting".
+     */
+    public static boolean hasKey(Path file, String section, String key) {
+        if (!Files.isRegularFile(file)) return false;
+        try {
+            JsonElement parsed = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
+            if (!parsed.isJsonObject()) return false;
+            JsonElement element = parsed.getAsJsonObject().get(section);
+            return element != null && element.isJsonObject() && element.getAsJsonObject().has(key);
+        }
+        catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
     public static void save(Path file, Map<String, List<Setting<?>>> sections) {
         if (READ_ONLY.contains(file.toAbsolutePath())) return;
         JsonObject root = new JsonObject();

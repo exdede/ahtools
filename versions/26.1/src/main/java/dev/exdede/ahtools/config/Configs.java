@@ -3,8 +3,10 @@ package dev.exdede.ahtools.config;
 import dev.exdede.ahtools.AhToolsMod;
 import dev.exdede.ahtools.core.DelayRule;
 import dev.exdede.ahtools.gui.Theme;
+import dev.exdede.ahtools.seller.ServerProfile;
 import net.fabricmc.loader.api.FabricLoader;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -59,6 +61,10 @@ public final class Configs {
         public static final IntSetting HUD_Y = new IntSetting(
             "hudY", 20, 0, 1000, "Vertical HUD position, in per mille of screen height");
 
+        public static final EnumSetting<ServerProfile.Choice> SERVER_PROFILE = new EnumSetting<>(
+            "serverProfile", ServerProfile.Choice.STANDARD,
+            "Which server's sell command and chat lines the mod uses: STANDARD, DONUTSMP or CUSTOM (config/ahtools/profile.json)");
+
         public static final IntSetting RISK_ACCEPTED_VERSION = new IntSetting(
             "riskAcceptedVersion", 0, 0, 1000,
             "Which version of the start notice the player accepted. 0 means never");
@@ -68,7 +74,7 @@ public final class Configs {
             SPAMMER_DELAY_TICKS, SPAMMER_MIN_DELAY_TICKS, SPAMMER_MAX_DELAY_TICKS,
             GUI_ACCENT, GUI_X, GUI_Y,
             HUD_ENABLED, HUD_SHOW_RATE, HUD_SHOW_SALES, HUD_X, HUD_Y,
-            RISK_ACCEPTED_VERSION);
+            SERVER_PROFILE, RISK_ACCEPTED_VERSION);
     }
 
     private Configs() {}
@@ -79,12 +85,42 @@ public final class Configs {
             : DelayRule.fixed(General.SPAMMER_DELAY_TICKS.get());
     }
 
+    /**
+     * Loads the settings and settles which server profile is active. A file
+     * from before profiles existed has no choice in it and keeps the preset
+     * that matches what the mod did then (see ServerProfile.migrate). The
+     * result is saved at once, so the choice is on disk before any data
+     * folder exists to make a later launch look like an old install.
+     */
     public static void loadFromFile() {
-        SettingsFile.load(configFile(), sections());
+        Path file = configFile();
+        boolean existingData = Files.isRegularFile(file)
+            || Files.isDirectory(file.resolveSibling(AhToolsMod.MOD_ID));
+        SettingsFile.load(file, sections());
+        boolean choiceSaved = SettingsFile.hasKey(file, "General", General.SERVER_PROFILE.name());
+        General.SERVER_PROFILE.set(ServerProfile.migrate(existingData, choiceSaved, General.SERVER_PROFILE.get()));
+        appliedProfile = null;
+        applyProfile();
+        SettingsFile.save(file, sections());
     }
 
+    /** Every settings change in the GUI ends here, which is also where a changed profile choice takes effect. */
     public static void saveToFile() {
+        applyProfile();
         SettingsFile.save(configFile(), sections());
+    }
+
+    private static ServerProfile.Choice appliedProfile;
+
+    private static void applyProfile() {
+        ServerProfile.Choice choice = General.SERVER_PROFILE.get();
+        if (choice == appliedProfile) return;
+        appliedProfile = choice;
+        ServerProfile custom = choice == ServerProfile.Choice.CUSTOM
+            ? ServerProfile.loadCustom(configFile().resolveSibling(AhToolsMod.MOD_ID).resolve("profile.json"),
+                message -> AhToolsMod.LOGGER.warn("server profile: {}", message))
+            : null;
+        ServerProfile.activate(ServerProfile.resolve(choice, custom));
     }
 
     private static Path configFile() {

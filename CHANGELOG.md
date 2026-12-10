@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- New: server profiles (General, Server profile). A profile is the sell command and the chat lines the seller and the tracker read. Standard is the default for new installs, DonutSMP is a preset with that server's extra lines, and Custom file reads `config/ahtools/profile.json` for any other server.
+- Existing installs keep working as before: a config from an older version is switched to the DonutSMP preset on first start. Nothing else in your files changes.
+- The mod description no longer names a server.
+
 ## 1.0.1
 
 - Reworded the notice shown before the seller or the spammer first runs, and the mod description. No behaviour changes.

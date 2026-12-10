@@ -1,5 +1,6 @@
 package dev.exdede.ahtools.seller;
 
+import org.junit.jupiter.api.AfterEach;
 import dev.exdede.ahtools.core.DelayRule;
 import dev.exdede.ahtools.core.HeldStack;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,17 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SellCycleTest {
+    // These cases are the lines captured on one server, so they run against its preset.
+    @BeforeEach
+    void usePresetProfile() {
+        ServerProfile.activate(ServerProfile.DONUTSMP);
+    }
+
+    @AfterEach
+    void restoreDefaultProfile() {
+        ServerProfile.activate(ServerProfile.STANDARD);
+    }
+
     private final Map<Integer, HeldStack> hotbar = new HashMap<>();
     private final List<String> sent = new ArrayList<>();
     private final List<Integer> switched = new ArrayList<>();

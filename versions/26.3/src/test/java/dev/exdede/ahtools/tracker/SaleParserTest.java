@@ -1,9 +1,23 @@
 package dev.exdede.ahtools.tracker;
 
+import dev.exdede.ahtools.seller.ServerProfile;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SaleParserTest {
+    // These cases are the lines captured on one server, so they run against its preset.
+    @BeforeEach
+    void usePresetProfile() {
+        ServerProfile.activate(ServerProfile.DONUTSMP);
+    }
+
+    @AfterEach
+    void restoreDefaultProfile() {
+        ServerProfile.activate(ServerProfile.STANDARD);
+    }
+
     @Test
     void parsesPerListingSale() {
         SaleParser.ParsedLine p = SaleParser.parse("Lawes_gaming bought your Map for $9K");
