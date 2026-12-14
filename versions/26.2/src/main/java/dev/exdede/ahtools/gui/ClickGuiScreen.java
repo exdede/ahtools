@@ -41,6 +41,7 @@ public class ClickGuiScreen extends Screen {
 
     /** The link icons at the bottom of the tab rail, top to bottom. */
     private enum LinkIcon {
+        DISCORD(PixelIcons.DISCORD, Links.DISCORD, "ahtools.tip.discord"),
         GITHUB(PixelIcons.GITHUB, Links.GITHUB, "ahtools.tip.github"),
         WEBSITE(PixelIcons.GLOBE, Links.WEBSITE, "ahtools.tip.website");
 
