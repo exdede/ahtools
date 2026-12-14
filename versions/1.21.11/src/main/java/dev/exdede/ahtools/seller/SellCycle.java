@@ -3,9 +3,11 @@ package dev.exdede.ahtools.seller;
 import dev.exdede.ahtools.core.DelayRule;
 import dev.exdede.ahtools.core.HeldStack;
 import dev.exdede.ahtools.core.HotbarScan;
+import dev.exdede.ahtools.core.Restock;
 
 import java.util.Map;
 import java.util.Random;
+import java.util.function.BooleanSupplier;
 
 /**
  * The seller's state machine.
@@ -53,6 +55,7 @@ public final class SellCycle {
 
     private final SellEffects effects;
     private final Random rng;
+    private final BooleanSupplier restockOn;
 
     private boolean running;
     private Phase phase = Phase.IDLE;
@@ -68,10 +71,16 @@ public final class SellCycle {
     private long lastReprobeAtTick;
     private int noFeedbackRetries;
     private int emptyHandStreak;
+    private long restockAfterTick;
 
     public SellCycle(SellEffects effects, Random rng) {
+        this(effects, rng, () -> false);
+    }
+
+    public SellCycle(SellEffects effects, Random rng, BooleanSupplier restockOn) {
         this.effects = effects;
         this.rng = rng;
+        this.restockOn = restockOn;
     }
 
     public boolean running() { return running; }
@@ -111,6 +120,7 @@ public final class SellCycle {
         noFeedbackRetries = 0;
         emptyHandStreak = 0;
         cooldownUntilTick = 0L;
+        restockAfterTick = 0L;
         phaseStartedAtTick = tick;
         effects.log("STATE", "seller started with preset " + preset.name());
         return true;
@@ -140,7 +150,10 @@ public final class SellCycle {
     private void tickIdle(long tick) {
         Map<Integer, HeldStack> hotbar = effects.readHotbar();
         Integer slot = HotbarScan.firstMatchingSlot(hotbar, preset.expectedItem());
-        if (slot == null) return;
+        if (slot == null) {
+            tryRestock(tick);
+            return;
+        }
         Long price = PricingStrategy.resolve(preset, rng);
         if (price == null) return;
         currentSlot = slot;
@@ -149,6 +162,17 @@ public final class SellCycle {
         noFeedbackRetries = 0;
         effects.log("ITEM", "picked hotbar slot " + slot + " (" + currentItemKey + ") at " + price);
         enterWaitGate(tick);
+    }
+
+    /** One container click per attempt, then a random 4 to 12 tick pause; never while a screen is open. */
+    private void tryRestock(long tick) {
+        if (!restockOn.getAsBoolean() || tick < restockAfterTick || effects.screenOpen()) return;
+        Integer source = Restock.sourceSlot(effects.readMainInventory(), preset.expectedItem());
+        Integer target = Restock.emptyHotbarSlot(effects.readHotbar());
+        if (source == null || target == null) return;
+        effects.swapIntoHotbar(source, target);
+        restockAfterTick = tick + Restock.waitTicks(rng);
+        effects.log("ITEM", "restock: inventory slot " + source + " to hotbar slot " + target);
     }
 
     private void enterWaitGate(long tick) {

@@ -29,6 +29,10 @@ class SellCycleTest {
     private final Map<Integer, HeldStack> hotbar = new HashMap<>();
     private final List<String> sent = new ArrayList<>();
     private final List<Integer> switched = new ArrayList<>();
+    private final Map<Integer, HeldStack> inventory = new HashMap<>();
+    private final List<int[]> swaps = new ArrayList<>();
+    private boolean screenOpen;
+    private boolean restockOn;
     private boolean gateAccepts = true;
     private long sinceLastSend = 1_000_000L;
 
@@ -42,9 +46,15 @@ class SellCycleTest {
             return true;
         }
         @Override public void log(String kind, String message) { }
+        @Override public Map<Integer, HeldStack> readMainInventory() { return new HashMap<>(inventory); }
+        @Override public boolean screenOpen() { return screenOpen; }
+        @Override public void swapIntoHotbar(int inventorySlot, int hotbarSlot) {
+            swaps.add(new int[] {inventorySlot, hotbarSlot});
+            hotbar.put(hotbarSlot, inventory.remove(inventorySlot));
+        }
     };
 
-    private final SellCycle cycle = new SellCycle(effects, new Random(5));
+    private final SellCycle cycle = new SellCycle(effects, new Random(5), () -> restockOn);
 
     private Preset preset(boolean validate, String expected) {
         return new Preset("Observer", expected, Preset.PricingMode.FIXED, 5000L, 0L, 0L, 0L,
@@ -58,6 +68,10 @@ class SellCycleTest {
     @BeforeEach
     void reset() {
         hotbar.clear();
+        inventory.clear();
+        swaps.clear();
+        screenOpen = false;
+        restockOn = false;
         sent.clear();
         switched.clear();
         gateAccepts = true;
@@ -361,5 +375,93 @@ class SellCycleTest {
         cycle.tick(1L);
         cycle.onChatLine("This command does not exist", 2L);
         assertEquals(SellCycle.Phase.STOPPED, cycle.phase());
+    }
+
+    private void stock(int slot) { inventory.put(slot, new HeldStack("minecraft:observer", "Observer", 64)); }
+
+    @Test
+    void restockMovesTheNextStackIntoTheFirstEmptyHotbarSlot() {
+        restockOn = true;
+        hotbar.put(0, new HeldStack("minecraft:dirt", "Dirt", 1));
+        stock(12);
+        cycle.start(preset(false, "observer"), 0L);
+        cycle.tick(0L);
+        assertEquals(1, swaps.size());
+        assertArrayEquals(new int[] {12, 1}, swaps.get(0));
+    }
+
+    @Test
+    void restockWaitsFourToTwelveTicksBetweenClicksAndOneClickPerTick() {
+        restockOn = true;
+        stock(12);
+        stock(13);
+        cycle.start(preset(false, "observer"), 0L);
+        cycle.tick(0L);                       // click 1, hotbar slot 0 now filled
+        assertEquals(1, swaps.size());
+        hotbar.clear();                       // pretend it was sold at once
+        for (long t = 1; t < 4; t++) cycle.tick(t);
+        assertEquals(1, swaps.size(), "clicked inside the 4 tick wait");
+        for (long t = 4; t <= 13; t++) cycle.tick(t);
+        assertEquals(2, swaps.size(), "no second click after the wait ran out");
+    }
+
+    @Test
+    void restockDoesNothingWhileAScreenIsOpen() {
+        restockOn = true;
+        stock(12);
+        screenOpen = true;
+        cycle.start(preset(false, "observer"), 0L);
+        for (long t = 0; t < 50; t++) cycle.tick(t);
+        assertTrue(swaps.isEmpty());
+        screenOpen = false;
+        cycle.tick(50L);
+        assertEquals(1, swaps.size());
+    }
+
+    @Test
+    void restockIsOffUnlessEnabled() {
+        stock(12);
+        cycle.start(preset(false, "observer"), 0L);
+        for (long t = 0; t < 50; t++) cycle.tick(t);
+        assertTrue(swaps.isEmpty());
+    }
+
+    @Test
+    void restockNeedsAnEmptyHotbarSlotAndAMatchingStack() {
+        restockOn = true;
+        for (int i = 0; i <= 8; i++) hotbar.put(i, new HeldStack("minecraft:dirt", "Dirt", 1));
+        stock(12);
+        cycle.start(preset(false, "observer"), 0L);
+        for (long t = 0; t < 30; t++) cycle.tick(t);
+        assertTrue(swaps.isEmpty(), "would have swapped a stranger out of the hotbar");
+
+        hotbar.remove(4);
+        inventory.clear();
+        inventory.put(12, new HeldStack("minecraft:dirt", "Dirt", 1));
+        for (long t = 30; t < 60; t++) cycle.tick(t);
+        assertTrue(swaps.isEmpty(), "moved a stack the preset does not name");
+    }
+
+    @Test
+    void restockDoesNotRunWhenTheHotbarAlreadyHoldsTheItem() {
+        restockOn = true;
+        fill(0, "minecraft:observer");
+        stock(12);
+        cycle.start(preset(false, "observer"), 0L);
+        cycle.tick(0L);
+        assertTrue(swaps.isEmpty());
+        assertEquals(SellCycle.Phase.WAIT_GATE, cycle.phase());
+    }
+
+    @Test
+    void afterRestockTheNormalSellFollows() {
+        restockOn = true;
+        stock(12);
+        cycle.start(preset(false, "observer"), 0L);
+        cycle.tick(0L);
+        cycle.tick(1L);
+        assertEquals(SellCycle.Phase.WAIT_GATE, cycle.phase());
+        cycle.tick(2L);
+        assertEquals(List.of("/ah sell 5000"), sent);
     }
 }

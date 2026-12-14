@@ -6,10 +6,12 @@ import dev.exdede.ahtools.core.ChatSendGate;
 import dev.exdede.ahtools.core.DelayRule;
 import dev.exdede.ahtools.core.HeldStack;
 import dev.exdede.ahtools.core.HotbarScan;
+import dev.exdede.ahtools.core.Restock;
 import dev.exdede.ahtools.seller.SellEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -58,6 +60,39 @@ public final class LiveSellEffects implements SellEffects {
         // sync packet is sent here directly. Setting the local field alone
         // would leave the server believing the old slot is still held.
         handler.send(new ServerboundSetCarriedItemPacket(hotbarSlot));
+    }
+
+    @Override
+    public Map<Integer, HeldStack> readMainInventory() {
+        Map<Integer, HeldStack> inv = new HashMap<>();
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) return inv;
+        Inventory inventory = client.player.getInventory();
+        for (int slot = Restock.FIRST_INVENTORY_SLOT; slot <= Restock.LAST_INVENTORY_SLOT; slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (stack == null || stack.isEmpty()) continue;
+            String itemKey = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            inv.put(slot, new HeldStack(itemKey, stack.getHoverName().getString(), stack.getCount()));
+        }
+        return inv;
+    }
+
+    @Override
+    public boolean screenOpen() {
+        return Minecraft.getInstance().gui.screen() != null;
+    }
+
+    /**
+     * A real SWAP click on the player's own menu, the same call the inventory
+     * screen makes when you press a number key over a slot. Slots 9 to 35 of
+     * that menu are the main inventory, and the button is the hotbar index.
+     */
+    @Override
+    public void swapIntoHotbar(int inventorySlot, int hotbarSlot) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.gameMode == null) return;
+        client.gameMode.handleContainerInput(client.player.inventoryMenu.containerId, inventorySlot,
+            hotbarSlot, ContainerInput.SWAP, client.player);
     }
 
     @Override
