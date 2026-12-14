@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PixelIconsTest {
     @Test
     void iconsAreRectangular() {
-        for (String[] icon : new String[][] {PixelIcons.GITHUB, PixelIcons.GLOBE}) {
+        for (String[] icon : new String[][] {PixelIcons.GITHUB, PixelIcons.GLOBE, PixelIcons.DISCORD}) {
             int width = PixelIcons.width(icon);
             assertEquals(16, width);
             assertEquals(16, PixelIcons.height(icon));

@@ -116,7 +116,7 @@
   "ahtools.tip.hud_rate": "Dodaje do HUD zysk na godzinę. Ukryty przez pierwszą minutę sesji, bo wtedy liczba nic nie znaczy.",
   "ahtools.tip.hud_sales": "Dodaje do HUD liczbę sprzedanych listingów w tej sesji.",
   "ahtools.tip.reposition_hud": "Przeciągnij HUD tam, gdzie chcesz. Przyciąga się do środka. Escape zapisuje.",
-  "ahtools.tip.discord": "Otwiera zaproszenie na Discorda AHTools. Gra zapyta, zanim otworzy link.",
+  "ahtools.tip.discord": "Dołącz do Discorda",
   "ahtools.tip.seller_toggle": "Włącza albo wyłącza sprzedawcę z wybranym presetem. Wystawia itemy z hotbara komendą sprzedaży z profilu serwera (domyślnie /ah sell), slot po slocie.",
   "ahtools.tip.seller_preset": "Którego presetu używa sprzedawca. Lewy i prawy przycisk przełączają. Presety tworzysz w zakładce Presety.",
   "ahtools.tip.emergency_stop": "Od razu zatrzymuje sprzedawcę i spammer i odrzuca komendę czekającą na wysłanie.",
