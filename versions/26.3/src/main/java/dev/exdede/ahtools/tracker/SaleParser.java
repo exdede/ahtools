@@ -29,8 +29,8 @@ import java.util.regex.Pattern;
 public final class SaleParser {
     public enum Kind { SALE, AUCTION, LISTED }
 
-    /** quantity is 0 for SALE and AUCTION; itemName is null for AUCTION. */
-    public record ParsedLine(Kind kind, String itemName, int quantity, long money, String raw) {}
+    /** quantity is 0 for SALE and AUCTION; itemName is null for AUCTION; tax is only ever set on LISTED (0 when absent). */
+    public record ParsedLine(Kind kind, String itemName, int quantity, long money, long tax, String raw) {}
 
     private static final Pattern COLOR_CODES = Pattern.compile("§[0-9a-fk-orA-FK-OR]");
 
@@ -56,14 +56,14 @@ public final class SaleParser {
             Long money = Money.parseOrNull(sale.group("money"));
             String item = text(sale, "item");
             if (money == null || money <= 0 || item == null) return null;
-            return new ParsedLine(Kind.SALE, item, 0, money, line);
+            return new ParsedLine(Kind.SALE, item, 0, money, 0L, line);
         }
 
         Matcher auction = match(profile.auction(), line);
         if (auction != null) {
             Long money = Money.parseOrNull(auction.group("money"));
             if (money == null || money <= 0) return null;
-            return new ParsedLine(Kind.AUCTION, null, 0, money, line);
+            return new ParsedLine(Kind.AUCTION, null, 0, money, 0L, line);
         }
 
         Matcher listed = match(profile.listed(), line);
@@ -79,7 +79,7 @@ public final class SaleParser {
                 return null;
             }
             if (quantity <= 0) return null;
-            return new ParsedLine(Kind.LISTED, item, quantity, money, line);
+            return new ParsedLine(Kind.LISTED, item, quantity, money, tax(listed), line);
         }
 
         return null;
@@ -89,6 +89,17 @@ public final class SaleParser {
         if (pattern == null) return null;
         Matcher matcher = pattern.matcher(line);
         return matcher.matches() ? matcher : null;
+    }
+
+    /** The listing tax, or 0 when the line has none or a custom pattern has no "tax" group. */
+    private static long tax(Matcher listed) {
+        try {
+            Long tax = Money.parseOrNull(listed.group("tax"));
+            return tax == null ? 0L : tax;
+        }
+        catch (IllegalArgumentException e) {
+            return 0L;
+        }
     }
 
     private static String text(Matcher matcher, String group) {
