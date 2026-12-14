@@ -2,6 +2,7 @@ package dev.exdede.ahtools.gui;
 
 import dev.exdede.ahtools.config.Configs;
 import dev.exdede.ahtools.core.RiskConsent;
+import dev.exdede.ahtools.mc.Links;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
@@ -36,6 +37,8 @@ public class RiskWarningScreen extends Screen {
             .bounds(this.width / 2 - 154, y, 150, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("ahtools.risk.cancel"), button -> onClose())
             .bounds(this.width / 2 + 4, y, 150, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("ahtools.general.discord"), button -> Links.open(Links.DISCORD))
+            .bounds(this.width / 2 - 154, y + 24, 308, 20).build());
     }
 
     private void accept() {
