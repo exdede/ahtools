@@ -35,6 +35,16 @@ class ChatSignalsTest {
     }
 
     @Test
+    void classifiesListedOkWithTaxSuffix() {
+        assertEquals(ChatSignals.Kind.LISTED_OK,
+            ChatSignals.classify("You listed 1 Map for $11K (+$220 tax)"));
+        assertEquals(ChatSignals.Kind.LISTED_OK,
+            ChatSignals.classify("§aYou listed 2 Maps for $1.2M §7(+$6K tax)"));
+        assertEquals(ChatSignals.Kind.NONE,
+            ChatSignals.classify("Olrun whispers to you: You listed 1 Map for $11K (+$220 tax)"));
+    }
+
+    @Test
     void classifiesInvalidPrice() {
         assertEquals(ChatSignals.Kind.INVALID_PRICE, ChatSignals.classify("That is not a valid number."));
         assertEquals(ChatSignals.Kind.INVALID_PRICE, ChatSignals.classify("That price is too high"));
