@@ -43,6 +43,9 @@ public final class ServerProfile {
     private static final String PLAYER = "\\.?[A-Za-z0-9_]{1,16}";
     private static final String MONEY = "(?<money>\\$\\s?[\\d,.]+\\s*[KMB]?)";
 
+    /** DonutSMP appends "(+$220 tax)" to the listing line since 2026-12. Optional, so older lines still match. */
+    private static final String TAX = "(?:\\s*\\(\\+\\s*(?<tax>\\$\\s?[\\d,.]+\\s*[KMB]?)\\s*tax\\))?";
+
     private static final Map<String, String[]> REQUIRED_GROUPS = Map.of(
         "sale", new String[] {"item", "money"},
         "listed", new String[] {"qty", "item", "money"},
@@ -64,7 +67,7 @@ public final class ServerProfile {
     private static final Map<String, String> STANDARD_PATTERNS = new LinkedHashMap<>();
     static {
         STANDARD_PATTERNS.put("sale", "^" + PLAYER + " bought your (?<item>.+?) for " + MONEY + "$");
-        STANDARD_PATTERNS.put("listed", "^You listed (?<qty>\\d+) (?<item>.+?) for " + MONEY + "$");
+        STANDARD_PATTERNS.put("listed", "^You listed (?<qty>\\d+) (?<item>.+?) for " + MONEY + TAX + "$");
         STANDARD_PATTERNS.put("listingsFull", "^You have too many listed items\\b.*$");
         STANDARD_PATTERNS.put("invalidPrice", "^(?:That is not a valid number|That price is too high)\\b.*$");
         STANDARD_PATTERNS.put("cannotSellAir", "^You cannot sell air\\b.*$");

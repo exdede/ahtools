@@ -175,6 +175,22 @@ class SellCycleTest {
     }
 
     @Test
+    void aTaxedListingLineKeepsTheSellerGoingPastTheFirstSale() {
+        fill(0, "minecraft:filled_map");
+        fill(1, "minecraft:filled_map");
+        cycle.start(preset(false, ""), 0L);
+        cycle.tick(0L);
+        cycle.tick(1L);
+        hotbar.remove(0);
+        cycle.onChatLine("You listed 1 Map for $11K (+$220 tax)", 2L);
+        assertEquals(SellCycle.Phase.IDLE, cycle.phase());
+        cycle.tick(3L);
+        cycle.tick(4L);
+        assertEquals(List.of(0, 1), switched);
+        assertEquals(SellCycle.Phase.WAIT_RESULT, cycle.phase());
+    }
+
+    @Test
     void listingsFullParksAndTheReprobeWakesIt() {
         fill(0, "minecraft:observer");
         cycle.start(preset(false, ""), 0L);
