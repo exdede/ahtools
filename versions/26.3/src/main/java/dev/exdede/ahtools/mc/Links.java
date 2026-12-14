@@ -11,6 +11,7 @@ import java.net.URI;
  */
 public final class Links {
     public static final String GITHUB = "https://github.com/exdede/ahtools";
+    public static final String DISCORD = "https://discord.gg/4VJjthpnsy";
     public static final String WEBSITE = "https://exdede.xyz";
 
     private Links() {}

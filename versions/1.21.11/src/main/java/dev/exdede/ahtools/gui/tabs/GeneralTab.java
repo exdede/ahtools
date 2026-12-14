@@ -5,6 +5,7 @@ import dev.exdede.ahtools.gui.Theme;
 import dev.exdede.ahtools.gui.row.Row;
 import dev.exdede.ahtools.gui.row.Rows;
 import dev.exdede.ahtools.hud.HudPositionScreen;
+import dev.exdede.ahtools.mc.Links;
 import dev.exdede.ahtools.mc.Tr;
 import net.minecraft.client.MinecraftClient;
 
@@ -36,6 +37,8 @@ public final class GeneralTab {
                 MinecraftClient client = MinecraftClient.getInstance();
                 client.setScreen(new HudPositionScreen(client.currentScreen));
             }).withTooltip(Tr.t("ahtools.tip.reposition_hud")),
+            Rows.action(Tr.t("ahtools.general.discord"), () -> Links.open(Links.DISCORD))
+                .withTooltip(Tr.t("ahtools.tip.discord")),
             Rows.label(""),
             Rows.label(Tr.t("ahtools.general.hotkeys_hint"), Theme.TEXT_DIM));
     }
