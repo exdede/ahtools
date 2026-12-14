@@ -23,5 +23,14 @@ public interface SellEffects {
     /** Queues a command on the shared send gate. False means the gate is busy; try again next tick. */
     boolean submit(String command, DelayRule rule);
 
+    /** Main inventory (container slots 9 to 35) keyed by that index. Empty slots are absent. */
+    default Map<Integer, HeldStack> readMainInventory() { return Map.of(); }
+
+    /** True while any screen is open; restock must not click then. */
+    default boolean screenOpen() { return false; }
+
+    /** One normal container click: SWAP the main inventory slot with this hotbar button. */
+    default void swapIntoHotbar(int inventorySlot, int hotbarSlot) { }
+
     void log(String kind, String message);
 }

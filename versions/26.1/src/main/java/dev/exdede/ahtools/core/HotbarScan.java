@@ -70,7 +70,7 @@ public final class HotbarScan {
      * hotbar slot would be reported as a violation against itself. Registry
      * ids are always lower case, so case and stray spaces are dropped too.
      */
-    private static String normalize(String itemId) {
+    static String normalize(String itemId) {
         String clean = itemId.trim().toLowerCase(Locale.ROOT);
         return clean.indexOf(':') < 0 ? "minecraft:" + clean : clean;
     }
