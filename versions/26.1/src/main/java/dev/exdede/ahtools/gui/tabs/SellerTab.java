@@ -56,11 +56,11 @@ public final class SellerTab {
             mod.runner().sellerRunning() ? "ahtools.seller.state_running" : "ahtools.seller.state_stopped",
             Tr.t("ahtools.phase." + mod.seller().phase().name().toLowerCase(Locale.ROOT)))));
         rows.add(Rows.label(() -> mod.seller().currentSlot() < 0 ? ""
-            : Tr.t("ahtools.seller.last_slot", mod.seller().currentSlot(),
+            : Tr.t("ahtools.seller.last_slot", mod.seller().currentSlot() + 1,
                 Money.format(mod.seller().currentPrice()))));
         rows.add(Rows.label(() -> mod.seller().lastError().isEmpty() ? ""
                 : Tr.t("ahtools.seller.last_error", mod.seller().lastError()),
-            () -> Theme.PROFIT_NEGATIVE));
+            () -> Theme.PROFIT_NEGATIVE).wrapped());
         return rows;
     }
 

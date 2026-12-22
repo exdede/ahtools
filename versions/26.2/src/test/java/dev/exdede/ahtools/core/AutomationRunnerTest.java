@@ -18,12 +18,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class AutomationRunnerTest {
     private final List<String> sent = new ArrayList<>();
     private final Map<Integer, HeldStack> hotbar = new HashMap<>();
+    private int selected;
     private final ChatSendGate gate = new ChatSendGate(sent::add, new Random(3));
 
     private final SellEffects sellEffects = new SellEffects() {
         @Override public Map<Integer, HeldStack> readHotbar() { return new HashMap<>(hotbar); }
         @Override public long ticksSinceLastSend(long tick) { return gate.ticksSinceLastSend(tick); }
-        @Override public void switchToSlot(int hotbarSlot) { }
+        @Override public int selectedSlot() { return selected; }
+        @Override public void switchToSlot(int hotbarSlot) { selected = hotbarSlot; }
         @Override public boolean submit(String command, DelayRule rule) { return gate.submit(command, "seller", rule); }
         @Override public void log(String kind, String message) { }
     };

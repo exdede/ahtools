@@ -133,6 +133,8 @@ public final class AhTools {
         }
     }
 
+    public void onOverlayLine(String line) { seller.onOverlayLine(line); }
+
     public void toggleSeller() {
         // Accepting stores the consent before running this again, so it cannot loop.
         if (!runner.sellerRunning() && !runner.riskAccepted()) {

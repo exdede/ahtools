@@ -34,18 +34,24 @@ class SellCycleTest {
     private boolean screenOpen;
     private boolean restockOn;
     private boolean gateAccepts = true;
+    private int selected;
+    private final List<String> logged = new ArrayList<>();
     private long sinceLastSend = 1_000_000L;
 
     private final SellEffects effects = new SellEffects() {
         @Override public Map<Integer, HeldStack> readHotbar() { return new HashMap<>(hotbar); }
         @Override public long ticksSinceLastSend(long tick) { return sinceLastSend; }
-        @Override public void switchToSlot(int hotbarSlot) { switched.add(hotbarSlot); }
+        @Override public int selectedSlot() { return selected; }
+        @Override public void switchToSlot(int hotbarSlot) {
+            switched.add(hotbarSlot);
+            selected = hotbarSlot;
+        }
         @Override public boolean submit(String command, DelayRule rule) {
             if (!gateAccepts) return false;
             sent.add(command);
             return true;
         }
-        @Override public void log(String kind, String message) { }
+        @Override public void log(String kind, String message) { logged.add(kind + " " + message); }
         @Override public Map<Integer, HeldStack> readMainInventory() { return new HashMap<>(inventory); }
         @Override public boolean screenOpen() { return screenOpen; }
         @Override public void swapIntoHotbar(int inventorySlot, int hotbarSlot) {
@@ -75,7 +81,14 @@ class SellCycleTest {
         sent.clear();
         switched.clear();
         gateAccepts = true;
+        selected = 0;
+        logged.clear();
         sinceLastSend = 1_000_000L;
+    }
+
+    /** Runs ticks from..to, both included. */
+    private void run(long from, long to) {
+        for (long tick = from; tick <= to; tick++) cycle.tick(tick);
     }
 
     @Test
@@ -84,7 +97,7 @@ class SellCycleTest {
         fill(2, "minecraft:dirt");
         assertFalse(cycle.start(preset(true, "minecraft:observer"), 0L));
         assertFalse(cycle.running());
-        assertTrue(cycle.lastError().contains("slot 2"), cycle.lastError());
+        assertTrue(cycle.lastError().contains("slot 3"), cycle.lastError());
         assertTrue(cycle.lastError().contains("minecraft:dirt"), cycle.lastError());
     }
 
@@ -103,17 +116,69 @@ class SellCycleTest {
     }
 
     @Test
-    void idlePicksTheSlotAndTheSendTickSelectsIt() {
+    void aSlotNotInHandIsSelectedAndSettlesBeforeTheCommand() {
         fill(1, "minecraft:observer");
         cycle.start(preset(false, ""), 0L);
         cycle.tick(0L);
         assertEquals(SellCycle.Phase.WAIT_GATE, cycle.phase());
-        assertTrue(switched.isEmpty(), "selected the slot before the send tick");
 
         cycle.tick(1L);
         assertEquals(List.of(1), switched);
+        run(2L, SellCycle.HELD_SETTLE_TICKS);
+        assertTrue(sent.isEmpty(), "sent before the server could know about the slot");
+
+        cycle.tick(1L + SellCycle.HELD_SETTLE_TICKS);
+        assertEquals(List.of(1), switched, "selected the same slot twice");
         assertEquals(List.of("/ah sell 5000"), sent);
         assertEquals(SellCycle.Phase.WAIT_RESULT, cycle.phase());
+    }
+
+    @Test
+    void aSlotAlreadyInHandIsNotSelectedAgain() {
+        fill(0, "minecraft:observer");
+        cycle.start(preset(false, ""), 0L);
+        run(0L, 1L);
+        assertEquals(1, sent.size());
+        assertTrue(switched.isEmpty(), "sent a slot packet along with the command");
+    }
+
+    @Test
+    void scrollingAwayStartsTheSettleTimeOver() {
+        fill(1, "minecraft:observer");
+        cycle.start(preset(false, ""), 0L);
+        run(0L, 4L);
+        selected = 7;
+        run(5L, 4L + SellCycle.HELD_SETTLE_TICKS);
+        assertTrue(sent.isEmpty(), "sent while the scroll was still settling");
+        assertEquals(List.of(1, 1), switched);
+        run(5L + SellCycle.HELD_SETTLE_TICKS, 5L + SellCycle.HELD_SETTLE_TICKS);
+        assertEquals(1, sent.size());
+    }
+
+    @Test
+    void theHandIsLeftAloneUntilTheEndOfTheDelay() {
+        fill(1, "minecraft:observer");
+        cycle.start(preset(false, ""), 0L);
+        cycle.tick(0L);
+        sinceLastSend = 25L - SellCycle.HELD_SETTLE_TICKS - 1L;
+        cycle.tick(1L);
+        assertTrue(switched.isEmpty());
+        sinceLastSend++;
+        cycle.tick(2L);
+        assertEquals(List.of(1), switched);
+    }
+
+    @Test
+    void textAboveTheHotbarIsLoggedOnlyWhileWaitingForAnAnswer() {
+        fill(0, "minecraft:observer");
+        cycle.onOverlayLine("before");
+        cycle.start(preset(false, ""), 0L);
+        run(0L, 1L);
+        cycle.onOverlayLine("You are in combat!");
+        cycle.onOverlayLine("You are in combat!");
+        assertEquals(SellCycle.Phase.WAIT_RESULT, cycle.phase());
+        assertEquals(List.of("ACTIONBAR You are in combat!"),
+            logged.stream().filter(line -> line.startsWith("ACTIONBAR")).toList());
     }
 
     @Test
@@ -121,13 +186,13 @@ class SellCycleTest {
         hotbar.put(0, new HeldStack("minecraft:diamond_sword", "Diamond Sword", 1));
         fill(1, "minecraft:observer");
         cycle.start(preset(false, "observer"), 0L);
-        cycle.tick(0L);
-        cycle.tick(1L);
+        run(0L, 6L);
         assertEquals(List.of(1), switched);
+        assertEquals(1, sent.size());
 
         hotbar.remove(1);
-        cycle.onChatLine("You listed 64 Observer for $ 5K", 2L);
-        for (long tick = 3; tick < 100; tick++) cycle.tick(tick);
+        cycle.onChatLine("You listed 64 Observer for $ 5K", 7L);
+        run(8L, 100L);
         assertEquals(1, sent.size(), "listed the sword");
         assertEquals(SellCycle.Phase.IDLE, cycle.phase());
     }
@@ -183,9 +248,9 @@ class SellCycleTest {
         cycle.onChatLine("You listed 64 Observer for $ 5K", 2L);
         assertEquals(SellCycle.Phase.IDLE, cycle.phase());
 
-        cycle.tick(3L);
-        cycle.tick(4L);
-        assertEquals(List.of(0, 1), switched);
+        run(3L, 9L);
+        assertEquals(List.of(1), switched);
+        assertEquals(2, sent.size());
     }
 
     @Test
@@ -198,9 +263,9 @@ class SellCycleTest {
         hotbar.remove(0);
         cycle.onChatLine("You listed 1 Map for $11K (+$220 tax)", 2L);
         assertEquals(SellCycle.Phase.IDLE, cycle.phase());
-        cycle.tick(3L);
-        cycle.tick(4L);
-        assertEquals(List.of(0, 1), switched);
+        run(3L, 9L);
+        assertEquals(List.of(1), switched);
+        assertEquals(2, sent.size());
         assertEquals(SellCycle.Phase.WAIT_RESULT, cycle.phase());
     }
 

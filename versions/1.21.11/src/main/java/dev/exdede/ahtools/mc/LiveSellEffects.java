@@ -9,10 +9,8 @@ import dev.exdede.ahtools.core.HotbarScan;
 import dev.exdede.ahtools.core.Restock;
 import dev.exdede.ahtools.seller.SellEffects;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.registry.Registries;
 import net.minecraft.screen.slot.SlotActionType;
 
@@ -23,10 +21,9 @@ import java.util.Map;
  * Real client wiring for the sell cycle: read the live hotbar, select the
  * held slot, and hand commands to the shared gate.
  *
- * Selecting a slot needs both halves. Setting the field alone changes what the
- * client thinks is held while the server still believes the old slot is in
- * hand, and the sell command would then price the wrong stack, so the sync
- * packet is not optional.
+ * Selecting a slot only sets the field. The game compares it with what the
+ * server was last told once per tick and sends the slot packet itself. Sending
+ * one from here as well made the server receive the same slot twice.
  */
 public final class LiveSellEffects implements SellEffects {
     private final ChatSendGate gate;
@@ -51,15 +48,15 @@ public final class LiveSellEffects implements SellEffects {
     }
 
     @Override
+    public int selectedSlot() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        return client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
+    }
+
+    @Override
     public void switchToSlot(int hotbarSlot) {
         MinecraftClient client = MinecraftClient.getInstance();
-        ClientPlayNetworkHandler handler = client.getNetworkHandler();
-        if (client.player == null || handler == null) return;
-        client.player.getInventory().setSelectedSlot(hotbarSlot);
-        // ClientPlayerInteractionManager.syncSelectedSlot() is private, so the
-        // sync packet is sent here directly. Setting the local field alone
-        // would leave the server believing the old slot is still held.
-        handler.sendPacket(new UpdateSelectedSlotC2SPacket(hotbarSlot));
+        if (client.player != null) client.player.getInventory().setSelectedSlot(hotbarSlot);
     }
 
     @Override

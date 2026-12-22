@@ -18,10 +18,13 @@ import java.util.function.BooleanSupplier;
  *
  * WAIT_GATE is where the preset's delay is served, and the command is built
  * only once it is over. "/ah sell" lists whatever is in hand at the moment
- * the server reads it, so the slot is checked again, selected, and the
- * command handed to the gate all in the one tick the gate sends it. Queuing
- * it earlier left a window of at least a second in which a scroll of the
- * mouse wheel would have listed a sword at the price of a map.
+ * the server reads it, so the slot is selected first and has to stay selected
+ * for {@link #HELD_SETTLE_TICKS} before the command goes out, and both the slot
+ * and its item are checked again in the tick that sends. A scroll of the mouse
+ * wheel in between starts that wait over instead of listing a sword at the
+ * price of a map. A slot that is already in hand is not selected again: a slot
+ * packet arriving together with the command is something no player's client
+ * sends, and on DonutSMP every command sent that way went unanswered.
  *
  * WAIT_FOR_SALE deliberately never times out into STOPPED. A full listing book
  * with slow buyers is a normal market state, not a fault, and buyers arrive in
@@ -43,6 +46,8 @@ public final class SellCycle {
     /** How often to re-probe while parked on a full listing book, in ticks (3 minutes). */
     public static final long REPROBE_INTERVAL_TICKS = 3600L;
     public static final int NO_FEEDBACK_RETRY_LIMIT = 1;
+    /** How long the slot must have been in hand before a command is sent, in ticks (a quarter second). */
+    public static final long HELD_SETTLE_TICKS = 5L;
     /** "You cannot sell air." this many times in a row means the hotbar and the server disagree. */
     public static final int EMPTY_HAND_LIMIT = 3;
 
@@ -72,6 +77,9 @@ public final class SellCycle {
     private int noFeedbackRetries;
     private int emptyHandStreak;
     private long restockAfterTick;
+    private int heldSlot = -1;
+    private long heldSinceTick = Long.MIN_VALUE / 2;
+    private String lastOverlay = "";
 
     public SellCycle(SellEffects effects, Random rng) {
         this(effects, rng, () -> false);
@@ -104,7 +112,7 @@ public final class SellCycle {
         if (preset.validateHotbar()) {
             HotbarScan.Violation violation = HotbarScan.validate(effects.readHotbar(), preset.expectedItem());
             if (violation != null) {
-                lastError = "hotbar slot " + violation.slot() + " holds " + violation.itemKey()
+                lastError = "hotbar slot " + (violation.slot() + 1) + " holds " + violation.itemKey()
                     + ", expected " + preset.expectedItem();
                 effects.log("ERROR", lastError);
                 running = false;
@@ -144,6 +152,7 @@ public final class SellCycle {
     }
 
     public void tick(long tick) {
+        trackHeldSlot(tick);
         if (!running || preset == null) return;
         switch (phase) {
             case IDLE -> tickIdle(tick);
@@ -152,6 +161,15 @@ public final class SellCycle {
             case WAIT_FOR_SALE -> tickWaitForSale(tick);
             case STOPPED -> { }
         }
+    }
+
+    /** Runs whether or not the seller does, so a slot changed just before the start counts too. */
+    private void trackHeldSlot(long tick) {
+        int selected = effects.selectedSlot();
+        if (selected == heldSlot) return;
+        // The very first look says nothing about when the slot was chosen.
+        if (heldSlot >= 0) heldSinceTick = tick;
+        heldSlot = selected;
     }
 
     /** True while idle only because nothing in the hotbar matches the preset's item. */
@@ -195,8 +213,9 @@ public final class SellCycle {
     }
 
     private void tickWaitGate(long tick) {
-        if (effects.ticksSinceLastSend(tick) < waitTicks) return;
-        if (tick < cooldownUntilTick) return;
+        long left = Math.max(waitTicks - effects.ticksSinceLastSend(tick), cooldownUntilTick - tick);
+        // The hand is taken only for the last moment of the delay, not for all of it.
+        if (left > HELD_SETTLE_TICKS) return;
 
         HeldStack held = effects.readHotbar().get(currentSlot);
         if (held == null || held.amount() <= 0 || !held.itemKey().equals(currentItemKey)) {
@@ -204,6 +223,12 @@ public final class SellCycle {
             phase = Phase.IDLE;
             return;
         }
+        if (heldSlot != currentSlot) {
+            effects.switchToSlot(currentSlot);
+            trackHeldSlot(tick);
+            return;
+        }
+        if (left > 0 || tick - heldSinceTick < HELD_SETTLE_TICKS) return;
 
         String command;
         try {
@@ -213,8 +238,8 @@ public final class SellCycle {
             stopWithError("refusing to send: " + e.getMessage());
             return;
         }
-        effects.switchToSlot(currentSlot);
         if (!effects.submit(command, SEND_NOW)) return;
+        lastOverlay = "";
         effects.log("COMMAND", command);
         phase = Phase.WAIT_RESULT;
         phaseStartedAtTick = tick;
@@ -224,7 +249,7 @@ public final class SellCycle {
         if (tick - phaseStartedAtTick <= RESULT_TIMEOUT_TICKS) return;
         noFeedbackRetries++;
         if (noFeedbackRetries > NO_FEEDBACK_RETRY_LIMIT) {
-            stopWithError("no chat response after " + noFeedbackRetries + " attempt(s)");
+            stopWithError("the server did not answer, tried " + noFeedbackRetries + " times");
             return;
         }
         effects.log("ERROR", "no chat response, retrying");
@@ -244,6 +269,17 @@ public final class SellCycle {
         effects.log("ERROR", message);
         phase = Phase.STOPPED;
         running = false;
+    }
+
+    /**
+     * Text the server shows above the hotbar. It decides nothing; it is only
+     * logged while a command waits for its answer, because a refusal shown
+     * there appears nowhere else.
+     */
+    public void onOverlayLine(String line) {
+        if (phase != Phase.WAIT_RESULT || line.equals(lastOverlay)) return;
+        lastOverlay = line;
+        effects.log("ACTIONBAR", line);
     }
 
     /** Fed every chat line while the mod runs. Ignored unless the cycle is waiting on one. */

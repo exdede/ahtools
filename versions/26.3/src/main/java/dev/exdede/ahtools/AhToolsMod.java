@@ -37,7 +37,10 @@ public class AhToolsMod implements ClientModInitializer {
         // listing lines this way, and player chat is exactly the feed a
         // stranger controls, so it never reaches the seller or the tracker.
         ClientReceiveMessageEvents.GAME.register(
-            (message, overlay) -> { if (!overlay) AhTools.INSTANCE.onChatLine(message.getString()); });
+            (message, overlay) -> {
+                if (overlay) AhTools.INSTANCE.onOverlayLine(message.getString());
+                else AhTools.INSTANCE.onChatLine(message.getString());
+            });
 
         ClientPlayConnectionEvents.DISCONNECT.register(
             (handler, client) -> AhTools.INSTANCE.onDisconnect());

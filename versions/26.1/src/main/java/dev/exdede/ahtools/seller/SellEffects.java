@@ -14,7 +14,10 @@ public interface SellEffects {
     /** Hotbar snapshot keyed by index 0 to 8. Empty slots are absent. */
     Map<Integer, HeldStack> readHotbar();
 
-    /** Selects this hotbar index as the held item. */
+    /** The hotbar index the player holds right now. */
+    int selectedSlot();
+
+    /** Selects this hotbar index as the held item. The game tells the server on its next tick. */
     void switchToSlot(int hotbarSlot);
 
     /** Ticks since the shared gate last sent anything, from either feature. */

@@ -14,6 +14,8 @@
 - Fixed: the panel jumped back to its old place after Reposition HUD.
 - Easier panel: buttons look like buttons, empty space no longer lights up, the preset in use has a check mark, and settings the current mode ignores are hidden. "Set hotkeys" opens the game's key binds.
 - Removed the price cap setting.
+- Fixed: the seller selected the hotbar slot in the same moment it sent the sell command, and the server ignored the command. It now selects the slot first, waits a quarter of a second, and does not touch a slot that is already in hand.
+- Long errors in the seller panel continue on the next line instead of being cut off.
 
 ## 1.0.1
 
