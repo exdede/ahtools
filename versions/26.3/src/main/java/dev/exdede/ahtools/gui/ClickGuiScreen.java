@@ -308,8 +308,12 @@ public class ClickGuiScreen extends Screen {
     private List<Row> flatten() {
         List<Row> visible = new ArrayList<>();
         for (Row row : rows) {
+            if (!row.visible()) continue;
             visible.add(row);
-            if (row.expanded()) visible.addAll(row.children());
+            if (!row.expanded()) continue;
+            for (Row child : row.children()) {
+                if (child.visible()) visible.add(child);
+            }
         }
         return visible;
     }
@@ -327,6 +331,10 @@ public class ClickGuiScreen extends Screen {
         double mouseX = click.x();
         double mouseY = click.y();
         int button = legacyButton(click.button());
+        Row clicked = rowAt(mouseX, mouseY);
+        for (Row row : flatten()) {
+            if (row != clicked && row.capturingInput()) row.finishEditing();
+        }
         if (inTitleBar(mouseX, mouseY)) {
             dragging = true;
             dragOffsetX = (int) mouseX - panelX;
@@ -390,6 +398,13 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent click) {
+        if (dragging) {
+            // Saved here and not only on close: the HUD position screen replaces
+            // this one without closing it, and coming back reads the saved spot.
+            Configs.General.GUI_X.set(panelX);
+            Configs.General.GUI_Y.set(panelY);
+            Configs.saveToFile();
+        }
         dragging = false;
         for (Row row : flatten()) row.mouseReleased();
         return super.mouseReleased(click);

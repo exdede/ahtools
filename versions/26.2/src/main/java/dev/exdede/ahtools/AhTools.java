@@ -147,6 +147,10 @@ public final class AhTools {
         boolean running = runner.toggleSeller(preset, tick);
         if (running) {
             Feedback.message(Tr.t("ahtools.msg.seller_started", preset.name()));
+            if (seller.missingItem()) {
+                Feedback.message(Tr.t("ahtools.msg.missing_item",
+                    preset.expectedItem().isBlank() ? Tr.t("ahtools.preset.any") : preset.expectedItem()));
+            }
         }
         else if (!seller.lastError().isEmpty()) {
             Feedback.message(Tr.t("ahtools.msg.seller_refused", seller.lastError()));

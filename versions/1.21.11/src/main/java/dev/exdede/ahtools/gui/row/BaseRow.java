@@ -6,6 +6,7 @@ import net.minecraft.client.gui.DrawContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -24,6 +25,7 @@ public abstract class BaseRow implements Row {
     private final List<Row> children = new ArrayList<>();
     private boolean expanded;
     private String tooltip;
+    private BooleanSupplier visible = () -> true;
 
     protected BaseRow(String label) {
         this(() -> label);
@@ -47,6 +49,15 @@ public abstract class BaseRow implements Row {
         return this;
     }
 
+    public BaseRow visibleWhen(BooleanSupplier condition) {
+        this.visible = condition;
+        return this;
+    }
+
+    /** Whether hovering lights the row up, which tells the player a click does something. */
+    protected boolean interactive() { return true; }
+
+    @Override public boolean visible() { return visible.getAsBoolean(); }
     @Override public String tooltip() { return tooltip; }
 
     @Override public int height() { return ROW_HEIGHT; }
@@ -67,7 +78,7 @@ public abstract class BaseRow implements Row {
 
     /** Hover fill plus the expand arrow, drawn under whatever the subclass adds. */
     protected void renderBackground(DrawContext context, int x, int y, int width, int mouseX, int mouseY) {
-        if (hovered(mouseX, mouseY, x, y, width)) {
+        if (interactive() && hovered(mouseX, mouseY, x, y, width)) {
             context.fill(x, y, x + width, y + height(), Theme.ROW_HOVER);
         }
         if (expandable()) {

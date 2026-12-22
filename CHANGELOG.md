@@ -9,6 +9,11 @@
 - Fixed: the seller reads the listing confirmation with the `(+$X tax)` suffix that DonutSMP now adds. Without this it saw no answer, timed out twice and stopped.
 - New: optional restock (AH Seller, Restock hotbar), off by default. When the hotbar has none of the preset's item left, it moves the next stack from the inventory into it. A warning is shown once before it can be switched on.
 - New: Discord button in the settings panel and on the notice shown before the seller or the spammer first runs.
+- Fixed: the seller sat on "picking a slot" forever when the item was typed the way the game names it, like `map`. You can now type a name or an id, or click "Use the item in my hand", and an unknown name is refused. With nothing to sell, the panel and the chat say so.
+- Fixed: clicking away from a text field threw away what you typed. It now saves it.
+- Fixed: the panel jumped back to its old place after Reposition HUD.
+- Easier panel: buttons look like buttons, empty space no longer lights up, the preset in use has a check mark, and settings the current mode ignores are hidden. "Set hotkeys" opens the game's key binds.
+- Removed the price cap setting.
 
 ## 1.0.1
 

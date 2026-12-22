@@ -31,8 +31,8 @@ public record Preset(
 ) {
     public enum PricingMode { FIXED, RANDOM_RANGE }
 
-    /** A last-resort ceiling every preset starts with, independent of any price the user types. */
-    public static final long DEFAULT_MAX_PRICE_CAP = 100_000_000L;
+    /** No longer editable, so it must not be lower than the ceiling SellCommand enforces anyway. */
+    public static final long DEFAULT_MAX_PRICE_CAP = SellCommand.ABSOLUTE_MAX_PRICE;
 
     public static Preset defaults(String name) {
         return new Preset(

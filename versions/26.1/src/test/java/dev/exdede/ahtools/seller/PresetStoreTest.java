@@ -17,7 +17,7 @@ class PresetStoreTest {
 
     private Preset observer() {
         return new Preset("Observer", "minecraft:observer", Preset.PricingMode.RANDOM_RANGE,
-            10000L, 3000L, 20000L, 1000L, 100_000_000L,
+            10000L, 3000L, 20000L, 1000L, Preset.DEFAULT_MAX_PRICE_CAP,
             DelayRule.Mode.RANDOM, 25, 25, 40, 1500L, true);
     }
 

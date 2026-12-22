@@ -112,6 +112,13 @@ public final class SellCycle {
                 return false;
             }
         }
+        if (!PricingStrategy.usable(preset)) {
+            lastError = "check the prices: they must be above 0, and the maximum not below the minimum";
+            effects.log("ERROR", lastError);
+            running = false;
+            phase = Phase.IDLE;
+            return false;
+        }
         running = true;
         phase = Phase.IDLE;
         currentSlot = -1;
@@ -145,6 +152,12 @@ public final class SellCycle {
             case WAIT_FOR_SALE -> tickWaitForSale(tick);
             case STOPPED -> { }
         }
+    }
+
+    /** True while idle only because nothing in the hotbar matches the preset's item. */
+    public boolean missingItem() {
+        return running && phase == Phase.IDLE
+            && HotbarScan.firstMatchingSlot(effects.readHotbar(), preset.expectedItem()) == null;
     }
 
     private void tickIdle(long tick) {

@@ -33,6 +33,12 @@ public interface Row {
     /** True while this row wants every key press, so the screen does not close on Escape mid-edit. */
     boolean capturingInput();
 
+    /** False hides the row, for a setting that means nothing in the current mode. */
+    default boolean visible() { return true; }
+
+    /** Ends an inline edit because the player clicked elsewhere: a usable value is kept, a bad one dropped. */
+    default void finishEditing() { }
+
     /** What hovering this row explains, already translated, or null for no tooltip. */
     default String tooltip() { return null; }
 }

@@ -26,6 +26,9 @@ public final class LabelRow extends BaseRow {
     }
 
     @Override
+    protected boolean interactive() { return expandable(); }
+
+    @Override
     public void render(GuiGraphicsExtractor context, Font font, int x, int y, int width, int mouseX, int mouseY) {
         renderBackground(context, x, y, width, mouseX, mouseY);
         context.text(font, label(), x + 6, y + (height() - font.lineHeight) / 2 + 1, color.getAsInt(), false);

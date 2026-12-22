@@ -51,7 +51,8 @@ public final class SellerTab {
         rows.add(Rows.action(Tr.t("ahtools.common.emergency_stop"), mod::emergencyStop)
             .withTooltip(Tr.t("ahtools.tip.emergency_stop")));
         rows.add(Rows.label(""));
-        rows.add(Rows.label(() -> Tr.t(
+        rows.add(Rows.label(() -> mod.seller().missingItem()
+            ? Tr.t("ahtools.seller.missing_item", itemName(mod.seller().preset())) : Tr.t(
             mod.runner().sellerRunning() ? "ahtools.seller.state_running" : "ahtools.seller.state_stopped",
             Tr.t("ahtools.phase." + mod.seller().phase().name().toLowerCase(Locale.ROOT)))));
         rows.add(Rows.label(() -> mod.seller().currentSlot() < 0 ? ""
@@ -61,6 +62,10 @@ public final class SellerTab {
                 : Tr.t("ahtools.seller.last_error", mod.seller().lastError()),
             () -> Theme.PROFIT_NEGATIVE));
         return rows;
+    }
+
+    private static String itemName(Preset preset) {
+        return preset.expectedItem().isBlank() ? Tr.t("ahtools.preset.any") : preset.expectedItem();
     }
 
     /** Switching on needs the one-time warning accepted first; the setting stays off until then. */

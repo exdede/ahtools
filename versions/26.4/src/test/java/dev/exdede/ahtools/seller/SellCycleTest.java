@@ -464,4 +464,25 @@ class SellCycleTest {
         cycle.tick(2L);
         assertEquals(List.of("/ah sell 5000"), sent);
     }
+
+    @Test
+    void saysSoWhenNothingInTheHotbarMatches() {
+        fill(0, "minecraft:filled_map");
+        assertTrue(cycle.start(preset(false, "map"), 0L));
+        cycle.tick(1L);
+        assertTrue(cycle.missingItem());
+        assertTrue(sent.isEmpty());
+        hotbar.put(3, new HeldStack("minecraft:map", "Empty Map", 1));
+        assertFalse(cycle.missingItem());
+    }
+
+    @Test
+    void refusesToStartOnPricesThatCanNeverSell() {
+        fill(0, "minecraft:filled_map");
+        Preset backwards = new Preset("maps", "filled_map", Preset.PricingMode.RANDOM_RANGE, 5000L, 20_000L, 3_000L,
+            1_000L, 1_000_000L, DelayRule.Mode.FIXED, 25, 25, 40, 0L, false);
+        assertFalse(cycle.start(backwards, 0L));
+        assertFalse(cycle.running());
+        assertFalse(cycle.lastError().isEmpty());
+    }
 }

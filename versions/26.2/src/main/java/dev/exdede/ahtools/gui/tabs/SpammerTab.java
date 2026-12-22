@@ -30,11 +30,14 @@ public final class SpammerTab {
         rows.add(Rows.toggle(Tr.t("ahtools.spammer.random_delay"), Configs.General.SPAMMER_RANDOM_DELAY)
             .withTooltip(Tr.t("ahtools.tip.spammer_random_delay")));
         rows.add(Rows.slider(Tr.t("ahtools.spammer.delay"), Configs.General.SPAMMER_DELAY_TICKS)
-            .withTooltip(Tr.t("ahtools.tip.spammer_delay")));
+            .withTooltip(Tr.t("ahtools.tip.spammer_delay"))
+            .visibleWhen(() -> !Configs.General.SPAMMER_RANDOM_DELAY.get()));
         rows.add(Rows.slider(Tr.t("ahtools.spammer.min_delay"), Configs.General.SPAMMER_MIN_DELAY_TICKS)
-            .withTooltip(Tr.t("ahtools.tip.spammer_min_delay")));
+            .withTooltip(Tr.t("ahtools.tip.spammer_min_delay"))
+            .visibleWhen(Configs.General.SPAMMER_RANDOM_DELAY::get));
         rows.add(Rows.slider(Tr.t("ahtools.spammer.max_delay"), Configs.General.SPAMMER_MAX_DELAY_TICKS)
-            .withTooltip(Tr.t("ahtools.tip.spammer_max_delay")));
+            .withTooltip(Tr.t("ahtools.tip.spammer_max_delay"))
+            .visibleWhen(Configs.General.SPAMMER_RANDOM_DELAY::get));
         rows.add(Rows.label(""));
 
         List<String> commands = Configs.General.SPAM_COMMANDS.get();

@@ -52,7 +52,7 @@ public final class StatisticsTab {
                 throw new IllegalArgumentException("confirmation did not match");
             }
             stats.resetLifetime();
-        }).withTooltip(Tr.t("ahtools.tip.reset_lifetime")));
+        }).enterOnly().withTooltip(Tr.t("ahtools.tip.reset_lifetime")));
         return rows;
     }
 

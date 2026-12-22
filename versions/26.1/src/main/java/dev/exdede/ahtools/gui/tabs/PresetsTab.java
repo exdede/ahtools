@@ -2,12 +2,15 @@ package dev.exdede.ahtools.gui.tabs;
 
 import dev.exdede.ahtools.AhTools;
 import dev.exdede.ahtools.config.gui.PresetField;
+import dev.exdede.ahtools.core.DelayRule;
 import dev.exdede.ahtools.gui.ClickGuiScreen;
 import dev.exdede.ahtools.gui.Theme;
 import dev.exdede.ahtools.gui.row.BaseRow;
 import dev.exdede.ahtools.gui.row.LabelRow;
 import dev.exdede.ahtools.gui.row.Row;
 import dev.exdede.ahtools.gui.row.Rows;
+import dev.exdede.ahtools.mc.Feedback;
+import dev.exdede.ahtools.mc.ItemNames;
 import dev.exdede.ahtools.mc.Tr;
 import dev.exdede.ahtools.seller.Preset;
 
@@ -49,7 +52,7 @@ public final class PresetsTab {
      */
     private static Row presetRow(String name) {
         BaseRow row = new LabelRow(
-            () -> (selected(name) ? "* " : "  ") + name,
+            () -> (selected(name) ? "\u2714 " : "   ") + name,
             () -> selected(name) ? Theme.accent() : Theme.TEXT);
         row.withTooltip(Tr.t("ahtools.tip.preset_row"));
 
@@ -60,7 +63,13 @@ public final class PresetsTab {
             AhTools.INSTANCE.presets().save();
         }).withTooltip(Tr.t("ahtools.tip.preset_select")));
         for (PresetField.Kind kind : PresetField.Kind.values()) {
+            // The cap is gone from the panel; only the fixed ceiling in SellCommand is left.
+            if (kind == PresetField.Kind.MAX_PRICE_CAP) continue;
             row.withChild(fieldRow(name, kind));
+            if (kind == PresetField.Kind.EXPECTED_ITEM) {
+                row.withChild(Rows.action("  " + Tr.t("ahtools.presets.use_held"), () -> useHeldItem(name))
+                    .withTooltip(Tr.t("ahtools.tip.preset_use_held")));
+            }
         }
         row.withChild(Rows.action("  " + Tr.t("ahtools.presets.delete"), () -> {
             AhTools.INSTANCE.presets().remove(name);
@@ -79,7 +88,28 @@ public final class PresetsTab {
         }
         return Rows.text("  " + Tr.t(PresetField.labelKey(kind)),
             () -> display(name, kind),
-            text -> edit(name, kind, text)).withTooltip(tip);
+            text -> edit(name, kind, text)).withTooltip(tip).visibleWhen(() -> relevant(name, kind));
+    }
+
+    private static void useHeldItem(String name) {
+        String held = ItemNames.held();
+        if (held == null) Feedback.message(Tr.t("ahtools.msg.empty_hand"));
+        else edit(name, PresetField.Kind.EXPECTED_ITEM, held);
+    }
+
+    /** Hides the fields the chosen price or delay mode does not use. */
+    private static boolean relevant(String name, PresetField.Kind kind) {
+        Preset preset = AhTools.INSTANCE.presets().find(name);
+        if (preset == null) return true;
+        boolean randomPrice = preset.pricingMode() == Preset.PricingMode.RANDOM_RANGE;
+        boolean randomDelay = preset.delayMode() == DelayRule.Mode.RANDOM;
+        return switch (kind) {
+            case FIXED_PRICE -> !randomPrice;
+            case MIN_PRICE, MAX_PRICE, STEP -> randomPrice;
+            case FIXED_DELAY -> !randomDelay;
+            case MIN_DELAY, MAX_DELAY -> randomDelay;
+            default -> true;
+        };
     }
 
     private static boolean selected(String name) {
@@ -118,6 +148,14 @@ public final class PresetsTab {
         Preset preset = AhTools.INSTANCE.presets().find(name);
         if (preset == null) throw new IllegalArgumentException("preset is gone");
 
+        if (kind == PresetField.Kind.EXPECTED_ITEM) {
+            String id = ItemNames.resolve(text);
+            if (id == null) {
+                Feedback.message(Tr.t("ahtools.msg.unknown_item", text.trim()));
+                throw new IllegalArgumentException("no such item: " + text);
+            }
+            text = id;
+        }
         Preset edited = PresetField.apply(preset, kind, text);
         boolean renamed = !edited.name().equals(name);
         if (renamed && sellingWith(name)) throw new IllegalArgumentException("stop the seller to rename");
