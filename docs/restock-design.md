@@ -1,4 +1,4 @@
-# Restock design (not implemented)
+# Restock design
 
 Goal: when the sell slot is empty, move the next stack from the main inventory into the hotbar so the seller keeps going while unattended. Off by default.
 
