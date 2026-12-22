@@ -6,7 +6,7 @@ Auction house tools for Minecraft, as a client-side Fabric mod. List the items i
 
 ## What it does
 
-- **AH Seller** lists the items in your hotbar with the sell command, one slot at a time, at a fixed price or a random price from a range. Give a preset an expected item and it only ever sells that item. The slot is checked again in the tick the command is sent, so scrolling the mouse wheel can never list the wrong item. An optional restock, off by default, moves the next stack of that item from your inventory into the hotbar.
+- **AH Seller** lists the items in your hotbar with the sell command, one slot at a time, at a fixed price or a random price from a range. Give a preset an expected item and it only ever sells that item. The slot is checked again in the tick the command is sent, so scrolling the mouse wheel can never list the wrong item. An optional restock, off by default, refills the hotbar from your inventory, one item per slot or a whole stack at a time.
 - **Presets** keep a price, a delay and a cost per item for each thing you sell.
 - **Sales tracker** reads the server's sale lines and keeps revenue, cost and profit for the session, the day and all time, per preset.
 - **Profit HUD** shows session profit, the hourly rate and the sale count at the top of the screen. Drag it where you want it.

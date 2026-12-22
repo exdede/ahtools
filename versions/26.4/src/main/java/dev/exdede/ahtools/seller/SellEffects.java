@@ -35,5 +35,23 @@ public interface SellEffects {
     /** One normal container click: SWAP the main inventory slot with this hotbar button. */
     default void swapIntoHotbar(int inventorySlot, int hotbarSlot) { }
 
+    /** True while the player's own inventory screen is the open one. */
+    default boolean inventoryOpen() { return false; }
+
+    /** Opens the player's own inventory screen. */
+    default void openInventory() { }
+
+    /** Closes it. The server puts a stack still on the cursor back into the inventory. */
+    default void closeInventory() { }
+
+    /** The stack on the mouse cursor, or null. */
+    default HeldStack carried() { return null; }
+
+    /** Left click on an inventory slot (0 to 35): takes the whole stack, or puts the carried one down. */
+    default void clickSlot(int inventorySlot) { }
+
+    /** Right click on an inventory slot (0 to 35): puts down one item of the carried stack. */
+    default void placeOne(int inventorySlot) { }
+
     void log(String kind, String message);
 }

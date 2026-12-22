@@ -33,6 +33,11 @@ class SellCycleTest {
     private final List<int[]> swaps = new ArrayList<>();
     private boolean screenOpen;
     private boolean restockOn;
+    private boolean onePerSlot;
+    private boolean inventoryOpen;
+    private boolean serverUndoes;
+    private HeldStack cursor;
+    private int clicks;
     private boolean gateAccepts = true;
     private int selected;
     private final List<String> logged = new ArrayList<>();
@@ -53,14 +58,33 @@ class SellCycleTest {
         }
         @Override public void log(String kind, String message) { logged.add(kind + " " + message); }
         @Override public Map<Integer, HeldStack> readMainInventory() { return new HashMap<>(inventory); }
-        @Override public boolean screenOpen() { return screenOpen; }
+        @Override public boolean screenOpen() { return screenOpen || inventoryOpen; }
+        @Override public boolean inventoryOpen() { return inventoryOpen; }
+        @Override public void openInventory() { inventoryOpen = true; }
+        @Override public void closeInventory() { inventoryOpen = false; }
+        @Override public HeldStack carried() { return cursor; }
+        @Override public void clickSlot(int slot) {
+            clicks++;
+            if (serverUndoes) return;
+            Map<Integer, HeldStack> side = slot <= 8 ? hotbar : inventory;
+            HeldStack there = side.remove(slot);
+            if (cursor != null) side.put(slot, cursor);
+            cursor = there;
+        }
+        @Override public void placeOne(int slot) {
+            clicks++;
+            assertTrue(slot <= 8 && !hotbar.containsKey(slot), "put an item on top of another");
+            hotbar.put(slot, new HeldStack(cursor.itemKey(), cursor.displayName(), 1));
+            cursor = cursor.amount() == 1 ? null
+                : new HeldStack(cursor.itemKey(), cursor.displayName(), cursor.amount() - 1);
+        }
         @Override public void swapIntoHotbar(int inventorySlot, int hotbarSlot) {
             swaps.add(new int[] {inventorySlot, hotbarSlot});
             hotbar.put(hotbarSlot, inventory.remove(inventorySlot));
         }
     };
 
-    private final SellCycle cycle = new SellCycle(effects, new Random(5), () -> restockOn);
+    private final SellCycle cycle = new SellCycle(effects, new Random(5), () -> restockOn, () -> onePerSlot);
 
     private Preset preset(boolean validate, String expected) {
         return new Preset("Observer", expected, Preset.PricingMode.FIXED, 5000L, 0L, 0L, 0L,
@@ -78,6 +102,11 @@ class SellCycleTest {
         swaps.clear();
         screenOpen = false;
         restockOn = false;
+        onePerSlot = false;
+        inventoryOpen = false;
+        serverUndoes = false;
+        cursor = null;
+        clicks = 0;
         sent.clear();
         switched.clear();
         gateAccepts = true;
@@ -528,6 +557,115 @@ class SellCycleTest {
         assertEquals(SellCycle.Phase.WAIT_GATE, cycle.phase());
         cycle.tick(2L);
         assertEquals(List.of("/ah sell 5000"), sent);
+    }
+
+    private void spreadOn() {
+        restockOn = true;
+        onePerSlot = true;
+    }
+
+    private static HeldStack maps(int amount) { return new HeldStack("minecraft:filled_map", "Map", amount); }
+
+    private int[] hotbarAmounts() {
+        int[] amounts = new int[9];
+        hotbar.forEach((slot, held) -> amounts[slot] = held.amount());
+        return amounts;
+    }
+
+    /** Starts the seller and runs it until the restock has closed the inventory again. */
+    private void spread() {
+        cycle.start(preset(false, "filled_map"), 0L);
+        cycle.tick(0L);
+        assertTrue(inventoryOpen, "works with the inventory open");
+        for (long t = 1; t < 600 && inventoryOpen; t++) cycle.tick(t);
+        assertFalse(inventoryOpen);
+        assertNull(cursor, "left something on the cursor");
+        assertTrue(sent.isEmpty());
+    }
+
+    @Test
+    void spreadPutsOneMapInEachSlotAndTheRestBack() {
+        spreadOn();
+        inventory.put(20, maps(15));
+        spread();
+        assertArrayEquals(new int[] {1, 1, 1, 1, 1, 1, 1, 1, 1}, hotbarAmounts());
+        assertEquals(6, inventory.get(20).amount());
+    }
+
+    @Test
+    void spreadGoesOnWithTheNextStackAndLeavesOtherItemsAlone() {
+        spreadOn();
+        hotbar.put(1, new HeldStack("minecraft:furnace", "Furnace", 3));
+        inventory.put(12, maps(2));
+        inventory.put(13, new HeldStack("minecraft:dirt", "Dirt", 9));
+        inventory.put(29, maps(2));
+        spread();
+        assertArrayEquals(new int[] {1, 3, 1, 1, 1, 0, 0, 0, 0}, hotbarAmounts());
+        assertEquals("minecraft:furnace", hotbar.get(1).itemKey());
+        assertEquals(9, inventory.get(13).amount());
+    }
+
+    @Test
+    void aStackAlreadyInTheHotbarIsSpreadInsteadOfSold() {
+        spreadOn();
+        hotbar.put(0, maps(4));
+        spread();
+        assertArrayEquals(new int[] {1, 1, 1, 1, 0, 0, 0, 0, 0}, hotbarAmounts());
+    }
+
+    @Test
+    void aStackWithNowhereToSpreadStopsTheSeller() {
+        spreadOn();
+        for (int i = 1; i <= 8; i++) hotbar.put(i, new HeldStack("minecraft:dirt", "Dirt", 1));
+        hotbar.put(0, maps(4));
+        cycle.start(preset(false, "filled_map"), 0L);
+        run(0, 60);
+        assertTrue(sent.isEmpty(), "sold four maps for the price of one");
+        assertTrue(cycle.lastError().contains("slot 1"), cycle.lastError());
+        assertFalse(inventoryOpen);
+    }
+
+    @Test
+    void closingTheInventoryStopsTheSellerAndStoppingClosesTheInventory() {
+        spreadOn();
+        inventory.put(20, maps(15));
+        cycle.start(preset(false, "filled_map"), 0L);
+        run(0, 20);
+        inventoryOpen = false;
+        cycle.tick(21L);
+        assertFalse(cycle.running());
+        assertEquals(SellCycle.Phase.STOPPED, cycle.phase());
+
+        cursor = null;
+        hotbar.clear();
+        inventory.put(20, maps(15));
+        cycle.start(preset(false, "filled_map"), 100L);
+        run(100, 120);
+        assertTrue(inventoryOpen);
+        cycle.stop();
+        assertFalse(inventoryOpen);
+    }
+
+    @Test
+    void spreadGivesUpWhenTheServerUndoesEveryClick() {
+        spreadOn();
+        serverUndoes = true;
+        inventory.put(20, maps(15));
+        cycle.start(preset(false, "filled_map"), 0L);
+        run(0, 1000);
+        assertFalse(cycle.running());
+        assertFalse(inventoryOpen);
+        assertEquals(SellCycle.RESTOCK_CLICK_LIMIT, clicks);
+    }
+
+    @Test
+    void afterSpreadingItSellsOneMapAtATime() {
+        spreadOn();
+        inventory.put(20, maps(2));
+        spread();
+        run(600, 640);
+        assertEquals(List.of("/ah sell 5000"), sent);
+        assertEquals(1, hotbar.get(selected).amount());
     }
 
     @Test

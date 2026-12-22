@@ -23,8 +23,14 @@ import java.util.function.BooleanSupplier;
  * and its item are checked again in the tick that sends. A scroll of the mouse
  * wheel in between starts that wait over instead of listing a sword at the
  * price of a map. A slot that is already in hand is not selected again: a slot
- * packet arriving together with the command is something no player's client
- * sends, and on DonutSMP every command sent that way went unanswered.
+ * packet right next to the command leaves the server to sort out the order.
+ * DonutSMP also leaves the command unanswered when a stack is in the hand.
+ *
+ * RESTOCK spreads stacks over the empty hotbar slots, one item in each, with
+ * the inventory screen open and one click per step. Every step looks at the
+ * live slots and the cursor instead of following a list made up front, so a
+ * click the server corrects does not derail it. Closing the inventory by hand
+ * stops the seller, which is also how a player takes over.
  *
  * WAIT_FOR_SALE deliberately never times out into STOPPED. A full listing book
  * with slow buyers is a normal market state, not a fault, and buyers arrive in
@@ -39,7 +45,7 @@ import java.util.function.BooleanSupplier;
  * calling empty, or no chat response at all after the retry.
  */
 public final class SellCycle {
-    public enum Phase { IDLE, WAIT_GATE, WAIT_RESULT, WAIT_FOR_SALE, STOPPED }
+    public enum Phase { IDLE, RESTOCK, WAIT_GATE, WAIT_RESULT, WAIT_FOR_SALE, STOPPED }
 
     /** How long to wait for any chat response after sending, in ticks (8 seconds). */
     public static final long RESULT_TIMEOUT_TICKS = 160L;
@@ -48,6 +54,8 @@ public final class SellCycle {
     public static final int NO_FEEDBACK_RETRY_LIMIT = 1;
     /** How long the slot must have been in hand before a command is sent, in ticks (a quarter second). */
     public static final long HELD_SETTLE_TICKS = 5L;
+    /** More clicks than filling an empty hotbar can take; past it the server is undoing them. */
+    public static final int RESTOCK_CLICK_LIMIT = 40;
     /** "You cannot sell air." this many times in a row means the hotbar and the server disagree. */
     public static final int EMPTY_HAND_LIMIT = 3;
 
@@ -61,6 +69,7 @@ public final class SellCycle {
     private final SellEffects effects;
     private final Random rng;
     private final BooleanSupplier restockOn;
+    private final BooleanSupplier onePerSlot;
 
     private boolean running;
     private Phase phase = Phase.IDLE;
@@ -77,6 +86,8 @@ public final class SellCycle {
     private int noFeedbackRetries;
     private int emptyHandStreak;
     private long restockAfterTick;
+    private int restockSource = -1;
+    private int restockClicks;
     private int heldSlot = -1;
     private long heldSinceTick = Long.MIN_VALUE / 2;
     private String lastOverlay = "";
@@ -86,9 +97,14 @@ public final class SellCycle {
     }
 
     public SellCycle(SellEffects effects, Random rng, BooleanSupplier restockOn) {
+        this(effects, rng, restockOn, () -> false);
+    }
+
+    public SellCycle(SellEffects effects, Random rng, BooleanSupplier restockOn, BooleanSupplier onePerSlot) {
         this.effects = effects;
         this.rng = rng;
         this.restockOn = restockOn;
+        this.onePerSlot = onePerSlot;
     }
 
     public boolean running() { return running; }
@@ -142,6 +158,7 @@ public final class SellCycle {
     }
 
     public void stop() {
+        if (phase == Phase.RESTOCK) effects.closeInventory();
         running = false;
         phase = Phase.IDLE;
         currentSlot = -1;
@@ -156,6 +173,7 @@ public final class SellCycle {
         if (!running || preset == null) return;
         switch (phase) {
             case IDLE -> tickIdle(tick);
+            case RESTOCK -> tickRestock(tick);
             case WAIT_GATE -> tickWaitGate(tick);
             case WAIT_RESULT -> tickWaitResult(tick);
             case WAIT_FOR_SALE -> tickWaitForSale(tick);
@@ -180,9 +198,12 @@ public final class SellCycle {
 
     private void tickIdle(long tick) {
         Map<Integer, HeldStack> hotbar = effects.readHotbar();
-        Integer slot = HotbarScan.firstMatchingSlot(hotbar, preset.expectedItem());
+        boolean spread = restockOn.getAsBoolean() && onePerSlot.getAsBoolean() && !preset.expectedItem().isBlank();
+        Integer slot = spread ? Restock.singleSlot(hotbar, preset.expectedItem())
+            : HotbarScan.firstMatchingSlot(hotbar, preset.expectedItem());
         if (slot == null) {
-            tryRestock(tick);
+            if (spread) startSpreading(tick, hotbar);
+            else tryRestock(tick);
             return;
         }
         Long price = PricingStrategy.resolve(preset, rng);
@@ -204,6 +225,65 @@ public final class SellCycle {
         effects.swapIntoHotbar(source, target);
         restockAfterTick = tick + Restock.waitTicks(rng);
         effects.log("ITEM", "restock: inventory slot " + source + " to hotbar slot " + target);
+    }
+
+    private void startSpreading(long tick, Map<Integer, HeldStack> hotbar) {
+        if (tick < restockAfterTick || effects.screenOpen()) return;
+        if (Restock.spreadSource(hotbar, effects.readMainInventory(), preset.expectedItem()) == null) {
+            Integer stacked = Restock.stackedSlot(hotbar, preset.expectedItem());
+            if (stacked != null) {
+                stopWithError("hotbar slot " + (stacked + 1) + " holds a stack, empty another hotbar slot to spread it");
+            }
+            return;
+        }
+        effects.openInventory();
+        effects.log("ITEM", "restock: opened the inventory");
+        phase = Phase.RESTOCK;
+        restockSource = -1;
+        restockClicks = 0;
+        restockAfterTick = tick + Restock.waitTicks(rng);
+    }
+
+    /** One step: take a stack, put one of it down, put the rest back, or close when nothing is left to do. */
+    private void tickRestock(long tick) {
+        if (!effects.inventoryOpen()) {
+            stopWithError("the inventory was closed while restocking");
+            return;
+        }
+        if (tick < restockAfterTick) return;
+        restockAfterTick = tick + Restock.waitTicks(rng);
+
+        Map<Integer, HeldStack> hotbar = effects.readHotbar();
+        HeldStack carried = effects.carried();
+        if (carried == null) {
+            Integer source = Restock.spreadSource(hotbar, effects.readMainInventory(), preset.expectedItem());
+            if (source == null) {
+                effects.closeInventory();
+                effects.log("ITEM", "restock: done");
+                phase = Phase.IDLE;
+                return;
+            }
+            if (!countRestockClick()) return;
+            restockSource = source;
+            effects.clickSlot(source);
+            effects.log("ITEM", "restock: took the stack from inventory slot " + source);
+            return;
+        }
+
+        if (!countRestockClick()) return;
+        // A stack that came from the hotbar leaves its last item where it was.
+        boolean fromHotbar = restockSource <= HotbarScan.LAST_SLOT;
+        if (fromHotbar) hotbar.put(restockSource, carried);
+        Integer target = fromHotbar && carried.amount() == 1 ? null : Restock.emptyHotbarSlot(hotbar);
+        if (target != null) effects.placeOne(target);
+        else effects.clickSlot(restockSource);
+    }
+
+    private boolean countRestockClick() {
+        if (++restockClicks <= RESTOCK_CLICK_LIMIT) return true;
+        effects.closeInventory();
+        stopWithError("the server keeps undoing the restock");
+        return false;
     }
 
     private void enterWaitGate(long tick) {

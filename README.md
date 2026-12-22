@@ -10,8 +10,8 @@ and a custom profile file for any other server.
 - **AH Seller** lists the items in your hotbar with the profile's sell command
   (`/ah sell <price>` by default), one slot at a time, at a fixed price or a random price from a range. Set the
   preset's expected item and it only ever sells that item. An optional
-  restock (off by default) moves the next stack of that item from the inventory
-  into an empty hotbar slot.
+  restock (off by default) refills the hotbar from the inventory, one item per
+  slot or a whole stack at a time.
 - **Presets** keep a price, a delay and a cost per item for each thing you sell.
 - **Sales tracker** reads the server's sale lines and keeps revenue, cost and
   profit for the session, the day and all time, per preset.

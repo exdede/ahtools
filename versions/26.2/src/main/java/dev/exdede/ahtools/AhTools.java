@@ -62,7 +62,8 @@ public final class AhTools {
         this.gate = new ChatSendGate(ChatOut::send, new Random());
 
         this.seller = new SellCycle(new LiveSellEffects(gate), new Random(),
-            () -> Configs.General.RESTOCK.get() && Configs.General.RESTOCK_WARNING_ACCEPTED.get());
+            () -> Configs.General.RESTOCK.get() && Configs.General.RESTOCK_WARNING_ACCEPTED.get(),
+            Configs.General.RESTOCK_ONE_PER_SLOT::get);
         SpamEffects spamEffects = new SpamEffects() {
             @Override public long ticksSinceLastSend(long tick) {
                 return gate.ticksSinceLastSend(tick);

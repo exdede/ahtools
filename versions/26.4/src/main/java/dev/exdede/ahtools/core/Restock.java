@@ -38,6 +38,39 @@ public final class Restock {
         return null;
     }
 
+    /** The lowest hotbar slot holding exactly one of the item, or null. */
+    public static Integer singleSlot(Map<Integer, HeldStack> hotbar, String expectedItem) {
+        return hotbarSlot(hotbar, expectedItem, false);
+    }
+
+    /** The lowest hotbar slot holding more than one of the item, or null. */
+    public static Integer stackedSlot(Map<Integer, HeldStack> hotbar, String expectedItem) {
+        return hotbarSlot(hotbar, expectedItem, true);
+    }
+
+    private static Integer hotbarSlot(Map<Integer, HeldStack> hotbar, String expectedItem, boolean stacked) {
+        if (expectedItem == null || expectedItem.isBlank()) return null;
+        String expected = HotbarScan.normalize(expectedItem);
+        for (int slot = HotbarScan.FIRST_SLOT; slot <= HotbarScan.LAST_SLOT; slot++) {
+            HeldStack held = hotbar.get(slot);
+            if (held == null || held.amount() <= 0 || !expected.equals(held.itemKey())) continue;
+            if (stacked == held.amount() > 1) return slot;
+        }
+        return null;
+    }
+
+    /**
+     * The next stack to spread over the hotbar one by one, or null when there
+     * is nothing to spread or no empty hotbar slot to spread it to. A stack
+     * already in the hotbar goes first.
+     */
+    public static Integer spreadSource(Map<Integer, HeldStack> hotbar, Map<Integer, HeldStack> inventory,
+                                       String expectedItem) {
+        if (emptyHotbarSlot(hotbar) == null) return null;
+        Integer stacked = stackedSlot(hotbar, expectedItem);
+        return stacked != null ? stacked : sourceSlot(inventory, expectedItem);
+    }
+
     /** Ticks to leave alone after a click. Not a DelayRule: that one floors at 20 for chat. */
     public static int waitTicks(Random rng) {
         return MIN_WAIT_TICKS + rng.nextInt(MAX_WAIT_TICKS - MIN_WAIT_TICKS + 1);

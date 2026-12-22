@@ -67,6 +67,8 @@ public final class Configs {
 
         public static final BoolSetting RESTOCK = new BoolSetting(
             "restock", false, "Move the next matching stack from the main inventory into the hotbar when the seller runs out. Off by default");
+        public static final BoolSetting RESTOCK_ONE_PER_SLOT = new BoolSetting(
+            "restockOnePerSlot", true, "Restock opens the inventory and puts one item in each empty hotbar slot, instead of moving a whole stack into one");
         public static final BoolSetting RESTOCK_WARNING_ACCEPTED = new BoolSetting(
             "restockWarningAccepted", false, "Set once the player accepted the restock warning");
 
@@ -79,7 +81,7 @@ public final class Configs {
             SPAMMER_DELAY_TICKS, SPAMMER_MIN_DELAY_TICKS, SPAMMER_MAX_DELAY_TICKS,
             GUI_ACCENT, GUI_X, GUI_Y,
             HUD_ENABLED, HUD_SHOW_RATE, HUD_SHOW_SALES, HUD_X, HUD_Y,
-            SERVER_PROFILE, RESTOCK, RESTOCK_WARNING_ACCEPTED, RISK_ACCEPTED_VERSION);
+            SERVER_PROFILE, RESTOCK, RESTOCK_ONE_PER_SLOT, RESTOCK_WARNING_ACCEPTED, RISK_ACCEPTED_VERSION);
     }
 
     private Configs() {}

@@ -9,6 +9,7 @@ import dev.exdede.ahtools.core.HotbarScan;
 import dev.exdede.ahtools.core.Restock;
 import dev.exdede.ahtools.seller.SellEffects;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
@@ -91,6 +92,52 @@ public final class LiveSellEffects implements SellEffects {
         if (client.player == null || client.interactionManager == null) return;
         client.interactionManager.clickSlot(client.player.playerScreenHandler.syncId, inventorySlot,
             hotbarSlot, SlotActionType.SWAP, client.player);
+    }
+
+    @Override
+    public boolean inventoryOpen() {
+        return MinecraftClient.getInstance().currentScreen instanceof InventoryScreen;
+    }
+
+    @Override
+    public void openInventory() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player != null) client.setScreen(new InventoryScreen(client.player));
+    }
+
+    @Override
+    public void closeInventory() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player != null && inventoryOpen()) client.player.closeHandledScreen();
+    }
+
+    @Override
+    public HeldStack carried() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null) return null;
+        ItemStack stack = client.player.playerScreenHandler.getCursorStack();
+        if (stack.isEmpty()) return null;
+        String itemKey = Registries.ITEM.getId(stack.getItem()).toString();
+        return new HeldStack(itemKey, stack.getName().getString(), stack.getCount());
+    }
+
+    @Override
+    public void clickSlot(int inventorySlot) {
+        click(inventorySlot, 0);
+    }
+
+    @Override
+    public void placeOne(int inventorySlot) {
+        click(inventorySlot, 1);
+    }
+
+    /** The hotbar sits at 36 to 44 of the player's own screen handler, the main inventory keeps its numbers. */
+    private static void click(int inventorySlot, int button) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.interactionManager == null) return;
+        int menuSlot = inventorySlot <= HotbarScan.LAST_SLOT ? 36 + inventorySlot : inventorySlot;
+        client.interactionManager.clickSlot(client.player.playerScreenHandler.syncId, menuSlot,
+            button, SlotActionType.PICKUP, client.player);
     }
 
     @Override

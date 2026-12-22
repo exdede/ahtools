@@ -48,6 +48,12 @@ public final class SellerTab {
             () -> Theme.PROFIT_NEGATIVE));
         rows.add(new ToggleRow(Tr.t("ahtools.seller.restock"), Configs.General.RESTOCK::get, SellerTab::toggleRestock)
             .withTooltip(Tr.t("ahtools.tip.restock")));
+        rows.add(new ToggleRow(Tr.t("ahtools.seller.restock_single"), Configs.General.RESTOCK_ONE_PER_SLOT::get,
+            () -> {
+                Configs.General.RESTOCK_ONE_PER_SLOT.set(!Configs.General.RESTOCK_ONE_PER_SLOT.get());
+                Configs.saveToFile();
+            })
+            .withTooltip(Tr.t("ahtools.tip.restock_single")));
         rows.add(Rows.action(Tr.t("ahtools.common.emergency_stop"), mod::emergencyStop)
             .withTooltip(Tr.t("ahtools.tip.emergency_stop")));
         rows.add(Rows.label(""));
