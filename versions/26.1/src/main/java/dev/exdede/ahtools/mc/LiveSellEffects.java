@@ -101,13 +101,23 @@ public final class LiveSellEffects implements SellEffects {
     @Override
     public void openInventory() {
         Minecraft client = Minecraft.getInstance();
-        if (client.player != null) client.setScreen(new InventoryScreen(client.player));
+        if (client.player != null) {
+            InventoryScreen screen = new InventoryScreen(client.player);
+            client.setScreen(screen);
+            VirtualCursor.start(screen);
+        }
     }
 
     @Override
     public void closeInventory() {
         Minecraft client = Minecraft.getInstance();
         if (client.player != null && inventoryOpen()) client.player.closeContainer();
+        VirtualCursor.end();
+    }
+
+    @Override
+    public void aimAt(int inventorySlot, int ticks) {
+        VirtualCursor.aimAt(inventorySlot, ticks);
     }
 
     @Override

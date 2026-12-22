@@ -8,13 +8,14 @@
 - Added a build for Minecraft 26.4 and 26.4.1.
 - Fixed: the seller reads the listing confirmation with the `(+$X tax)` suffix that DonutSMP now adds. Without this it saw no answer, timed out twice and stopped.
 - New: optional restock (AH Seller, Restock hotbar), off by default. When the hotbar has none of the preset's item left, it opens your inventory and puts one item in each empty hotbar slot, so every listing sells one. Turn off One item per slot to move a whole stack into one slot instead. A warning is shown once before it can be switched on.
+- Restock shows a cursor moving from slot to slot. Moving your mouse takes the screen back, and closing the inventory stops the seller.
 - New: Discord button in the settings panel and on the notice shown before the seller or the spammer first runs.
 - Fixed: the seller sat on "picking a slot" forever when the item was typed the way the game names it, like `map`. You can now type a name or an id, or click "Use the item in my hand", and an unknown name is refused. With nothing to sell, the panel and the chat say so.
 - Fixed: clicking away from a text field threw away what you typed. It now saves it.
 - Fixed: the panel jumped back to its old place after Reposition HUD.
 - Easier panel: buttons look like buttons, empty space no longer lights up, the preset in use has a check mark, and settings the current mode ignores are hidden. "Set hotkeys" opens the game's key binds.
 - Removed the price cap setting.
-- Fixed: the seller selected the hotbar slot in the same moment it sent the sell command, and the server ignored the command. It now selects the slot first, waits a quarter of a second, and does not touch a slot that is already in hand.
+- The seller now selects the hotbar slot first, waits a quarter of a second, then sends the sell command. Before, both went out in the same moment.
 - Long errors in the seller panel continue on the next line instead of being cut off.
 
 ## 1.0.1

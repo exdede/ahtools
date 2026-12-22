@@ -12,6 +12,9 @@ Goal: when the sell slot is empty, move the next stack from the main inventory i
 ## One item per slot (2026-12-22)
 `restockOnePerSlot`, on by default. A whole stack in the hand got no answer from `/ah sell` on DonutSMP, and where it does work it lists the stack at the price of one. So restock opens the inventory screen and spreads stacks over the empty hotbar slots: take a stack, right click one item into each empty slot, put the rest back, close. One click per step with the same 4 to 12 tick wait. Closing the inventory by hand stops the seller; the server puts the carried stack back.
 
+## Drawn cursor (2026-12-22)
+While restock has the inventory open, a drawn cursor glides to the slot of the next click and the screen treats it as the mouse, so the highlight and the carried stack follow it. It is display only: click timing and order are unchanged, the cursor is fitted into the wait that was already there, and nothing about it reaches the server. Moving the real mouse drops the drawn one.
+
 ## Cost of adding it
 - New `SellEffects` method, implemented per Minecraft version (1.21.11, 26.1, 26.2, 26.3 each have their own `SellEffects` implementation), plus a fake in `SellCycleTest`.
 - Needs an in-game test on each version; unit tests cannot cover the click path. That is why it is left out of this fix.

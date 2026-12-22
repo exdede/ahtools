@@ -242,6 +242,7 @@ public final class SellCycle {
         restockSource = -1;
         restockClicks = 0;
         restockAfterTick = tick + Restock.waitTicks(rng);
+        aimAtNextStep(tick);
     }
 
     /** One step: take a stack, put one of it down, put the rest back, or close when nothing is left to do. */
@@ -253,30 +254,49 @@ public final class SellCycle {
         if (tick < restockAfterTick) return;
         restockAfterTick = tick + Restock.waitTicks(rng);
 
+        RestockStep step = nextRestockStep();
+        if (step == null) {
+            effects.closeInventory();
+            effects.log("ITEM", "restock: done");
+            phase = Phase.IDLE;
+            return;
+        }
+        boolean taking = effects.carried() == null;
+        if (!countRestockClick()) return;
+        // Normally the cursor is already on its way here. This catches it up
+        // when the server changed the slots after it set off.
+        effects.aimAt(step.slot(), 0);
+        if (step.oneItem()) {
+            effects.placeOne(step.slot());
+        } else {
+            if (taking) restockSource = step.slot();
+            effects.clickSlot(step.slot());
+            if (taking) effects.log("ITEM", "restock: took the stack from inventory slot " + step.slot());
+        }
+        aimAtNextStep(tick);
+    }
+
+    /** A click on one slot: a right click putting one item down, or a left click moving the whole stack. */
+    private record RestockStep(int slot, boolean oneItem) {}
+
+    /** What the live slots and cursor ask for next, or null when there is nothing left to do. */
+    private RestockStep nextRestockStep() {
         Map<Integer, HeldStack> hotbar = effects.readHotbar();
         HeldStack carried = effects.carried();
         if (carried == null) {
             Integer source = Restock.spreadSource(hotbar, effects.readMainInventory(), preset.expectedItem());
-            if (source == null) {
-                effects.closeInventory();
-                effects.log("ITEM", "restock: done");
-                phase = Phase.IDLE;
-                return;
-            }
-            if (!countRestockClick()) return;
-            restockSource = source;
-            effects.clickSlot(source);
-            effects.log("ITEM", "restock: took the stack from inventory slot " + source);
-            return;
+            return source == null ? null : new RestockStep(source, false);
         }
-
-        if (!countRestockClick()) return;
         // A stack that came from the hotbar leaves its last item where it was.
         boolean fromHotbar = restockSource <= HotbarScan.LAST_SLOT;
         if (fromHotbar) hotbar.put(restockSource, carried);
         Integer target = fromHotbar && carried.amount() == 1 ? null : Restock.emptyHotbarSlot(hotbar);
-        if (target != null) effects.placeOne(target);
-        else effects.clickSlot(restockSource);
+        return target != null ? new RestockStep(target, true) : new RestockStep(restockSource, false);
+    }
+
+    private void aimAtNextStep(long tick) {
+        RestockStep next = nextRestockStep();
+        if (next != null) effects.aimAt(next.slot(), (int) (restockAfterTick - tick));
     }
 
     private boolean countRestockClick() {

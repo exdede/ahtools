@@ -63,7 +63,12 @@ class SellCycleTest {
         @Override public void openInventory() { inventoryOpen = true; }
         @Override public void closeInventory() { inventoryOpen = false; }
         @Override public HeldStack carried() { return cursor; }
+        @Override public void aimAt(int slot, int ticks) {
+            aimed = slot;
+            if (ticks > 0) aims.add(ticks);
+        }
         @Override public void clickSlot(int slot) {
+            assertEquals(aimed, slot, "clicked a slot the cursor was not sent to");
             clicks++;
             if (serverUndoes) return;
             Map<Integer, HeldStack> side = slot <= 8 ? hotbar : inventory;
@@ -72,6 +77,7 @@ class SellCycleTest {
             cursor = there;
         }
         @Override public void placeOne(int slot) {
+            assertEquals(aimed, slot, "clicked a slot the cursor was not sent to");
             clicks++;
             assertTrue(slot <= 8 && !hotbar.containsKey(slot), "put an item on top of another");
             hotbar.put(slot, new HeldStack(cursor.itemKey(), cursor.displayName(), 1));
@@ -83,6 +89,9 @@ class SellCycleTest {
             hotbar.put(hotbarSlot, inventory.remove(inventorySlot));
         }
     };
+
+    private int aimed = -1;
+    private final List<Integer> aims = new ArrayList<>();
 
     private final SellCycle cycle = new SellCycle(effects, new Random(5), () -> restockOn, () -> onePerSlot);
 
@@ -656,6 +665,21 @@ class SellCycleTest {
         assertFalse(cycle.running());
         assertFalse(inventoryOpen);
         assertEquals(SellCycle.RESTOCK_CLICK_LIMIT, clicks);
+    }
+
+    @Test
+    void theCursorIsSentAheadWithExactlyTheWaitThatIsLeft() {
+        spreadOn();
+        inventory.put(20, maps(15));
+        cycle.start(preset(false, "filled_map"), 0L);
+        cycle.tick(0L);
+        assertEquals(20, aimed, "not aimed at the first stack on opening");
+        long due = aims.get(0);
+        for (long t = 1; t < due; t++) cycle.tick(t);
+        assertEquals(0, clicks);
+        cycle.tick(due);
+        assertEquals(1, clicks, "the cursor changed the click timing");
+        assertEquals(0, aimed, "not aimed at the first empty hotbar slot");
     }
 
     @Test

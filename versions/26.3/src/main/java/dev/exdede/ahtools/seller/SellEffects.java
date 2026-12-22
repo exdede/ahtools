@@ -47,6 +47,12 @@ public interface SellEffects {
     /** The stack on the mouse cursor, or null. */
     default HeldStack carried() { return null; }
 
+    /**
+     * Shows the player where the next restock click lands, this many ticks from
+     * now. Display only: nothing about the click itself depends on it.
+     */
+    default void aimAt(int inventorySlot, int ticks) { }
+
     /** Left click on an inventory slot (0 to 35): takes the whole stack, or puts the carried one down. */
     default void clickSlot(int inventorySlot) { }
 
