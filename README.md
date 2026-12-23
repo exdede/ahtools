@@ -14,7 +14,8 @@ and a custom profile file for any other server.
   slot or a whole stack at a time.
 - **Presets** keep a price, a delay and a cost per item for each thing you sell.
 - **Sales tracker** reads the server's sale lines and keeps revenue, cost and
-  profit for the session, the day and all time, per preset.
+  profit for the session, the day and all time, per preset. A small chart shows
+  the profit of each of the last 30 days.
 - **Profit HUD** keeps session profit, the hourly rate and the sale count on
   screen.
 - **Command spammer** repeats a list of commands in order.
