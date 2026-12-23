@@ -389,13 +389,14 @@ public final class SellCycle {
         if (kind == ChatSignals.Kind.NONE) return;
 
         if (phase == Phase.WAIT_RESULT) {
-            // Any answer to the command ends a run of missed ones. A probe can
-            // come hours after the last miss and must not be blamed for it.
-            if (kind != ChatSignals.Kind.SALE) noFeedbackRetries = 0;
             switch (kind) {
                 case LISTINGS_FULL -> {
                     effects.log("CHAT", line);
                     emptyHandStreak = 0;
+                    // The next probe can come hours after a miss and must not be
+                    // blamed for it. Not on a cooldown: that line can answer
+                    // another command, and a dead seller would never stop.
+                    noFeedbackRetries = 0;
                     phase = Phase.WAIT_FOR_SALE;
                     lastReprobeAtTick = tick;
                 }

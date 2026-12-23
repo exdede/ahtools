@@ -397,6 +397,21 @@ class SellCycleTest {
     }
 
     @Test
+    void cooldownLinesBetweenMissedAnswersDoNotKeepADeadSellerRunning() {
+        fill(0, "minecraft:observer");
+        cycle.start(preset(false, ""), 0L);
+        long tick = 0L;
+        // No answer ever comes, but every other wait sees the cooldown line of some other command.
+        for (int wait = 0; wait < 20 && cycle.running(); wait++) {
+            long end = tick + 3 * SellCycle.RESULT_TIMEOUT_TICKS;
+            int before = sent.size();
+            while (tick < end && cycle.running() && sent.size() == before) run(tick, ++tick);
+            if (wait % 2 == 1) cycle.onChatLine("You need to wait another 3 seconds to execute a command", tick);
+        }
+        assertFalse(cycle.running(), "still running after " + sent.size() + " commands");
+    }
+
+    @Test
     void anEmptyHotbarJustWaits() {
         cycle.start(preset(false, ""), 0L);
         for (long tick = 0; tick < 100; tick++) cycle.tick(tick);
