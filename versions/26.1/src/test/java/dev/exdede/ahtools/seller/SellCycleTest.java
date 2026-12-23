@@ -378,6 +378,25 @@ class SellCycleTest {
     }
 
     @Test
+    void anAnswerClearsTheMissedOneSoALaterProbeMayMissOnceToo() {
+        fill(0, "minecraft:observer");
+        cycle.start(preset(false, ""), 0L);
+        run(0L, 1L);
+        // One answer goes missing, the retry finds the listing book full.
+        long retried = 1L + SellCycle.RESULT_TIMEOUT_TICKS + 2;
+        run(2L, retried);
+        assertEquals(2, sent.size());
+        cycle.onChatLine("You have too many listed items.", retried);
+        assertEquals(SellCycle.Phase.WAIT_FOR_SALE, cycle.phase());
+
+        // The next probe goes unanswered as well: that is a first miss again.
+        long probed = retried + SellCycle.REPROBE_INTERVAL_TICKS;
+        run(retried + 1, probed + SellCycle.RESULT_TIMEOUT_TICKS + 1);
+        assertTrue(cycle.running(), cycle.lastError());
+        assertEquals(SellCycle.Phase.WAIT_GATE, cycle.phase());
+    }
+
+    @Test
     void anEmptyHotbarJustWaits() {
         cycle.start(preset(false, ""), 0L);
         for (long tick = 0; tick < 100; tick++) cycle.tick(tick);

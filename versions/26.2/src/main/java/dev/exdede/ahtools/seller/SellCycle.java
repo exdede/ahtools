@@ -389,6 +389,9 @@ public final class SellCycle {
         if (kind == ChatSignals.Kind.NONE) return;
 
         if (phase == Phase.WAIT_RESULT) {
+            // Any answer to the command ends a run of missed ones. A probe can
+            // come hours after the last miss and must not be blamed for it.
+            if (kind != ChatSignals.Kind.SALE) noFeedbackRetries = 0;
             switch (kind) {
                 case LISTINGS_FULL -> {
                     effects.log("CHAT", line);
