@@ -4,7 +4,6 @@
 
 - New: server profiles (General, Server profile). A profile is the sell command and the chat lines the seller and the tracker read. Standard is the default for new installs, DonutSMP is a preset with that server's extra lines, and Custom file reads `config/ahtools/profile.json` for any other server.
 - Existing installs keep working as before: a config from an older version is switched to the DonutSMP preset on first start. Nothing else in your files changes.
-- The mod description no longer names a server.
 - Added a build for Minecraft 26.4 and 26.4.1.
 - Fixed: the seller reads the listing confirmation with the `(+$X tax)` suffix that DonutSMP now adds. Without this it saw no answer, timed out twice and stopped.
 - New: optional restock (AH Seller, Restock hotbar), off by default. When the hotbar has none of the preset's item left, it opens your inventory and puts one item in each empty hotbar slot, so every listing sells one. Turn off One item per slot to move a whole stack into one slot instead. A warning is shown once before it can be switched on.
