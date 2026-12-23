@@ -2,7 +2,7 @@ Questions, bugs or ideas? Join the [Discord](https://discord.gg/nJj5aDQFTp).
 
 # AHTools
 
-Auction house tools for Minecraft, as a client-side Fabric mod. List the items in your hotbar for you, keep track of what sold and what you earned, and watch your profit on screen. Nothing to install on a server.
+Auction house tools for Minecraft, as a client-side Fabric mod. List the items in your hotbar for you, keep track of what sold and what you earned, and watch your profit on screen.
 
 ## What it does
 
@@ -22,7 +22,7 @@ Servers word their auction house messages differently, so the sell command and t
 
 ## Built-in limits
 
-- Every automated message passes one shared gate with a hard floor of one second between sends. No setting or hand-edited file can send faster.
+- Every automated message passes one shared gate with a hard floor of one second between sends, so you don't get kicked for spam.
 - The seller only reacts to server messages, never to player chat or whispers.
 - An emergency stop key turns everything off and drops the queued message. Disconnecting, changing server or world does the same, and nothing resumes by itself.
 - Neither the seller nor the spammer runs until you accept a notice. Some servers do not allow automated commands, so check the rules of yours first; what is sent is on you.
