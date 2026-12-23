@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: pressing Enter in a price field without changing it saved the rounded price on screen, so 15,250 became 15,300. Preset prices that don't fit the short form are now shown in full.
+- Fixed: after right clicking a delay slider to type a number, other text fields got no key presses until you pressed Enter or Escape. Clicking elsewhere now saves the number.
+- Fixed: with no preset selected, the arrow in AH Seller skipped the first one.
+
 ## 1.1.0
 
 - New: server profiles (General, Server profile). A profile is the sell command and the chat lines the seller and the tracker read. Standard is the default for new installs, DonutSMP is a preset with that server's extra lines, and Custom file reads `config/ahtools/profile.json` for any other server.
