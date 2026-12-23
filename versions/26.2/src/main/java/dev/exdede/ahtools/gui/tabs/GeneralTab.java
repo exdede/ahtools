@@ -1,19 +1,18 @@
 package dev.exdede.ahtools.gui.tabs;
 
 import dev.exdede.ahtools.config.Configs;
-import dev.exdede.ahtools.gui.Theme;
 import dev.exdede.ahtools.gui.row.Row;
 import dev.exdede.ahtools.gui.row.Rows;
 import dev.exdede.ahtools.hud.HudPositionScreen;
 import dev.exdede.ahtools.mc.Tr;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 
 import java.util.List;
 
 /**
- * The hotkey line is a label rather than a binder: key binds are vanilla now,
- * so the one true place to change them is the game's own controls screen, and
- * a second binder here would only be a second place to look.
+ * The hotkey row opens the game's own controls screen instead of binding keys
+ * here: a second binder would only be a second place to look.
  */
 public final class GeneralTab {
     private GeneralTab() {}
@@ -36,7 +35,9 @@ public final class GeneralTab {
                 Minecraft client = Minecraft.getInstance();
                 client.gui.setScreen(new HudPositionScreen(client.gui.screen()));
             }).withTooltip(Tr.t("ahtools.tip.reposition_hud")),
-            Rows.label(""),
-            Rows.label(Tr.t("ahtools.general.hotkeys_hint"), Theme.TEXT_DIM));
+            Rows.action(Tr.t("ahtools.general.hotkeys"), () -> {
+                Minecraft client = Minecraft.getInstance();
+                client.gui.setScreen(new KeyBindsScreen(client.gui.screen(), client.options));
+            }).withTooltip(Tr.t("ahtools.tip.hotkeys")));
     }
 }

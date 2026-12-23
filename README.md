@@ -9,7 +9,9 @@ and a custom profile file for any other server.
 
 - **AH Seller** lists the items in your hotbar with the profile's sell command
   (`/ah sell <price>` by default), one slot at a time, at a fixed price or a random price from a range. Set the
-  preset's expected item and it only ever sells that item.
+  preset's expected item and it only ever sells that item. An optional
+  restock (off by default) refills the hotbar from the inventory, one item per
+  slot or a whole stack at a time.
 - **Presets** keep a price, a delay and a cost per item for each thing you sell.
 - **Sales tracker** reads the server's sale lines and keeps revenue, cost and
   profit for the session, the day and all time, per preset.
@@ -29,6 +31,7 @@ profile and describe them.
 | 26.1, 26.1.1, 26.1.2 | `ahtools-<version>+26.1.2.jar` |
 | 26.2 | `ahtools-<version>+26.2.jar` |
 | 26.3 | `ahtools-<version>+26.3.jar` |
+| 26.4, 26.4.1 | `ahtools-<version>+26.4.1.jar` |
 
 ## Requirements
 
@@ -128,6 +131,7 @@ Each Minecraft version is its own Gradle project. Build from inside its director
 | `versions/26.1` | 26.1.x | 25 |
 | `versions/26.2` | 26.2 | 25 |
 | `versions/26.3` | 26.3 | 25 |
+| `versions/26.4` | 26.4.x | 25 |
 
 ```bash
 cd versions/1.21.11 && ./gradlew build

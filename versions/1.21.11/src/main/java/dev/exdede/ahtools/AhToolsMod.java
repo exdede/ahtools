@@ -3,6 +3,7 @@ package dev.exdede.ahtools;
 import dev.exdede.ahtools.config.Configs;
 import dev.exdede.ahtools.config.Keybinds;
 import dev.exdede.ahtools.hud.HudRenderer;
+import dev.exdede.ahtools.mc.VirtualCursor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
@@ -31,13 +32,17 @@ public class AhToolsMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Keybinds.poll(client);
             AhTools.INSTANCE.onClientTick();
+            VirtualCursor.tick();
         });
 
         // Only game (system) messages. Server plugins send their sale and
         // listing lines this way, and player chat is exactly the feed a
         // stranger controls, so it never reaches the seller or the tracker.
         ClientReceiveMessageEvents.GAME.register(
-            (message, overlay) -> { if (!overlay) AhTools.INSTANCE.onChatLine(message.getString()); });
+            (message, overlay) -> {
+                if (overlay) AhTools.INSTANCE.onOverlayLine(message.getString());
+                else AhTools.INSTANCE.onChatLine(message.getString());
+            });
 
         ClientPlayConnectionEvents.DISCONNECT.register(
             (handler, client) -> AhTools.INSTANCE.onDisconnect());

@@ -149,7 +149,8 @@ public final class PresetStore {
             number(o, "minPrice", base.minPrice()),
             number(o, "maxPrice", base.maxPrice()),
             number(o, "step", base.step()),
-            number(o, "maxPriceCap", base.maxPriceCap()),
+            // Saved caps are ignored: the panel no longer shows them, so nobody could raise one.
+            base.maxPriceCap(),
             enumValue(DelayRule.Mode.class, string(o, "delayMode", base.delayMode().name()), base.delayMode()),
             (int) number(o, "fixedDelayTicks", base.fixedDelayTicks()),
             (int) number(o, "minDelayTicks", base.minDelayTicks()),

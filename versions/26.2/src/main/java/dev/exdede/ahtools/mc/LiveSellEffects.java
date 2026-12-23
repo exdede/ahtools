@@ -6,12 +6,13 @@ import dev.exdede.ahtools.core.ChatSendGate;
 import dev.exdede.ahtools.core.DelayRule;
 import dev.exdede.ahtools.core.HeldStack;
 import dev.exdede.ahtools.core.HotbarScan;
+import dev.exdede.ahtools.core.Restock;
 import dev.exdede.ahtools.seller.SellEffects;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.HashMap;
@@ -21,10 +22,9 @@ import java.util.Map;
  * Real client wiring for the sell cycle: read the live hotbar, select the
  * held slot, and hand commands to the shared gate.
  *
- * Selecting a slot needs both halves. Setting the field alone changes what the
- * client thinks is held while the server still believes the old slot is in
- * hand, and the sell command would then price the wrong stack, so the sync
- * packet is not optional.
+ * Selecting a slot only sets the field. The game compares it with what the
+ * server was last told once per tick and sends the slot packet itself. Sending
+ * one from here as well made the server receive the same slot twice.
  */
 public final class LiveSellEffects implements SellEffects {
     private final ChatSendGate gate;
@@ -49,15 +49,104 @@ public final class LiveSellEffects implements SellEffects {
     }
 
     @Override
+    public int selectedSlot() {
+        Minecraft client = Minecraft.getInstance();
+        return client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
+    }
+
+    @Override
     public void switchToSlot(int hotbarSlot) {
         Minecraft client = Minecraft.getInstance();
-        ClientPacketListener handler = client.getConnection();
-        if (client.player == null || handler == null) return;
-        client.player.getInventory().setSelectedSlot(hotbarSlot);
-        // MultiPlayerGameMode.ensureHasSentCarriedItem() is private, so the
-        // sync packet is sent here directly. Setting the local field alone
-        // would leave the server believing the old slot is still held.
-        handler.send(new ServerboundSetCarriedItemPacket(hotbarSlot));
+        if (client.player != null) client.player.getInventory().setSelectedSlot(hotbarSlot);
+    }
+
+    @Override
+    public Map<Integer, HeldStack> readMainInventory() {
+        Map<Integer, HeldStack> inv = new HashMap<>();
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) return inv;
+        Inventory inventory = client.player.getInventory();
+        for (int slot = Restock.FIRST_INVENTORY_SLOT; slot <= Restock.LAST_INVENTORY_SLOT; slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (stack == null || stack.isEmpty()) continue;
+            String itemKey = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            inv.put(slot, new HeldStack(itemKey, stack.getHoverName().getString(), stack.getCount()));
+        }
+        return inv;
+    }
+
+    @Override
+    public boolean screenOpen() {
+        return Minecraft.getInstance().gui.screen() != null;
+    }
+
+    /**
+     * A real SWAP click on the player's own menu, the same call the inventory
+     * screen makes when you press a number key over a slot. Slots 9 to 35 of
+     * that menu are the main inventory, and the button is the hotbar index.
+     */
+    @Override
+    public void swapIntoHotbar(int inventorySlot, int hotbarSlot) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.gameMode == null) return;
+        client.gameMode.handleContainerInput(client.player.inventoryMenu.containerId, inventorySlot,
+            hotbarSlot, ContainerInput.SWAP, client.player);
+    }
+
+    @Override
+    public boolean inventoryOpen() {
+        return Minecraft.getInstance().gui.screen() instanceof InventoryScreen;
+    }
+
+    @Override
+    public void openInventory() {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null) {
+            InventoryScreen screen = new InventoryScreen(client.player);
+            client.gui.setScreen(screen);
+            VirtualCursor.start(screen);
+        }
+    }
+
+    @Override
+    public void closeInventory() {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null && inventoryOpen()) client.player.closeContainer();
+        VirtualCursor.end();
+    }
+
+    @Override
+    public void aimAt(int inventorySlot, int ticks) {
+        VirtualCursor.aimAt(inventorySlot, ticks);
+    }
+
+    @Override
+    public HeldStack carried() {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) return null;
+        ItemStack stack = client.player.inventoryMenu.getCarried();
+        if (stack.isEmpty()) return null;
+        String itemKey = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        return new HeldStack(itemKey, stack.getHoverName().getString(), stack.getCount());
+    }
+
+    @Override
+    public void clickSlot(int inventorySlot) {
+        click(inventorySlot, 0);
+    }
+
+    @Override
+    public void placeOne(int inventorySlot) {
+        click(inventorySlot, 1);
+    }
+
+    /** The hotbar sits at 36 to 44 of the player's own menu, the main inventory keeps its numbers. */
+    private static void click(int inventorySlot, int button) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.gameMode == null) return;
+        int menuSlot = inventorySlot <= HotbarScan.LAST_SLOT ? 36 + inventorySlot : inventorySlot;
+        client.gameMode.handleContainerInput(client.player.inventoryMenu.containerId, menuSlot,
+            button, ContainerInput.PICKUP, client.player);
     }
 
     @Override

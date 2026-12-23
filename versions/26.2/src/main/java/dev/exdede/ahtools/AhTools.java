@@ -61,7 +61,9 @@ public final class AhTools {
         this.ledger = new ListingLedger(dataDir.resolve("ledger.json"));
         this.gate = new ChatSendGate(ChatOut::send, new Random());
 
-        this.seller = new SellCycle(new LiveSellEffects(gate), new Random());
+        this.seller = new SellCycle(new LiveSellEffects(gate), new Random(),
+            () -> Configs.General.RESTOCK.get() && Configs.General.RESTOCK_WARNING_ACCEPTED.get(),
+            Configs.General.RESTOCK_ONE_PER_SLOT::get);
         SpamEffects spamEffects = new SpamEffects() {
             @Override public long ticksSinceLastSend(long tick) {
                 return gate.ticksSinceLastSend(tick);
@@ -132,6 +134,8 @@ public final class AhTools {
         }
     }
 
+    public void onOverlayLine(String line) { seller.onOverlayLine(line); }
+
     public void toggleSeller() {
         // Accepting stores the consent before running this again, so it cannot loop.
         if (!runner.sellerRunning() && !runner.riskAccepted()) {
@@ -146,6 +150,10 @@ public final class AhTools {
         boolean running = runner.toggleSeller(preset, tick);
         if (running) {
             Feedback.message(Tr.t("ahtools.msg.seller_started", preset.name()));
+            if (seller.missingItem()) {
+                Feedback.message(Tr.t("ahtools.msg.missing_item",
+                    preset.expectedItem().isBlank() ? Tr.t("ahtools.preset.any") : preset.expectedItem()));
+            }
         }
         else if (!seller.lastError().isEmpty()) {
             Feedback.message(Tr.t("ahtools.msg.seller_refused", seller.lastError()));

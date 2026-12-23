@@ -15,6 +15,14 @@ import java.util.Random;
 public final class PricingStrategy {
     private PricingStrategy() {}
 
+    /** False when no price could ever come out of this preset, so the seller refuses to start on it. */
+    public static boolean usable(Preset preset) {
+        return switch (preset.pricingMode()) {
+            case FIXED -> preset.fixedPrice() > 0;
+            case RANDOM_RANGE -> preset.minPrice() > 0 && preset.step() > 0 && preset.maxPrice() >= preset.minPrice();
+        };
+    }
+
     public static Long resolve(Preset preset, Random rng) {
         return switch (preset.pricingMode()) {
             case FIXED -> preset.fixedPrice() > 0 ? preset.fixedPrice() : null;

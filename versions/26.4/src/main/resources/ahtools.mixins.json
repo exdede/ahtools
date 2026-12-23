@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.exdede.ahtools.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ContainerScreenAccessor",
+    "GuiMouseAccessor",
+    "ScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

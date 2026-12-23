@@ -23,7 +23,8 @@ public final class ActionRow extends BaseRow {
 
     @Override
     public void render(DrawContext context, TextRenderer font, int x, int y, int width, int mouseX, int mouseY) {
-        renderBackground(context, x, y, width, mouseX, mouseY);
+        context.fill(x + 3, y + 1, x + width - 3, y + height() - 1,
+            hovered(mouseX, mouseY, x, y, width) ? Theme.SEPARATOR : Theme.ROW_HOVER);
         context.drawText(font, label(), x + 6, y + (height() - font.fontHeight) / 2 + 1,
             hovered(mouseX, mouseY, x, y, width) ? Theme.accent() : Theme.TEXT, false);
     }
