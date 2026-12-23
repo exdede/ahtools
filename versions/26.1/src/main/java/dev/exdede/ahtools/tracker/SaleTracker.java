@@ -9,7 +9,7 @@ package dev.exdede.ahtools.tracker;
  * everything that actually sells.
  *
  * What each line can and cannot fund:
- *   listing line  -> remembers quantity, preset and cost, nothing counted yet
+ *   listing line  -> remembers quantity, price, preset and cost, nothing counted yet
  *   sale line     -> exact revenue, plus exact cost and items when the ledger
  *                    still holds the matching listing
  *   aggregate line-> revenue only, credited to the recently active preset;
@@ -49,11 +49,12 @@ public final class SaleTracker {
                 // Only a listing this mod posted can be costed, so a listing
                 // made by hand is deliberately not remembered.
                 if (preset != null && !preset.isBlank()) {
-                    ledger.record(parsed.itemName(), parsed.quantity(), preset, context.costPerItem(), nowMs);
+                    ledger.record(parsed.itemName(), parsed.quantity(), parsed.money(), preset,
+                        context.costPerItem(), nowMs);
                 }
             }
             case SALE -> {
-                ListingLedger.Entry entry = ledger.claim(parsed.itemName(), nowMs);
+                ListingLedger.Entry entry = ledger.claim(parsed.itemName(), parsed.money(), nowMs);
                 if (entry == null) {
                     stats.recordSale(StatsStore.UNATTRIBUTED, parsed.money(), 0L, 0L);
                 }

@@ -111,11 +111,12 @@ replaces it.
 ## What the numbers mean
 
 Sale lines carry no quantity, so the mod remembers what it listed and matches
-each sale back to its listing to recover the count and the cost. Sales made
-before the mod was running, and aggregate payouts collected while you were
-offline, count revenue only and appear under "(unattributed)". Money figures
-are the server's own rounded display values, so every total is approximate in
-the same way chat is.
+each sale back to its listing, by item name and price, to recover the count and
+the cost. If no listing has that price, the oldest one with the name is used.
+Sales made before the mod was running, and aggregate payouts collected while
+you were offline, count revenue only and appear under "(unattributed)". Money
+figures are the server's own rounded display values, so every total is
+approximate in the same way chat is.
 
 ## Languages
 
