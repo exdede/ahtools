@@ -45,4 +45,23 @@ class MoneyTest {
         assertEquals("$2.4B", Money.format(2400000000L));
         assertEquals("-$1K", Money.format(-1000L));
     }
+
+    @Test
+    void roundsUpIntoTheNextUnit() {
+        assertEquals("$999.9K", Money.format(999_949L));
+        assertEquals("$1M", Money.format(999_950L));
+        assertEquals("$999.9M", Money.format(999_949_999L));
+        assertEquals("$1B", Money.format(999_950_000L));
+    }
+
+    @Test
+    void exactNeverRounds() {
+        assertEquals("$15.2K", Money.exact(15_200L));
+        assertEquals("$15,250", Money.exact(15_250L));
+        assertEquals("$1,549,000", Money.exact(1_549_000L));
+        assertEquals("-$1,001", Money.exact(-1_001L));
+        for (long value : new long[] {0L, 7L, 999L, 1_001L, 15_250L, 999_950L, 1_549_000L, 2_000_000_001L}) {
+            assertEquals(value, Money.parse(Money.exact(value)));
+        }
+    }
 }

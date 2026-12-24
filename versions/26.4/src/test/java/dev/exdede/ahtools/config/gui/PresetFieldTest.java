@@ -49,6 +49,19 @@ class PresetFieldTest {
     }
 
     @Test
+    void savingTheShownPriceAgainKeepsIt() {
+        Preset preset = PresetField.apply(base, PresetField.Kind.FIXED_PRICE, "15250");
+        String shown = PresetField.display(preset, PresetField.Kind.FIXED_PRICE);
+        assertEquals(15_250L, PresetField.apply(preset, PresetField.Kind.FIXED_PRICE, shown).fixedPrice());
+    }
+
+    @Test
+    void aHugeNegativeDelayIsTheFloorToo() {
+        Preset edited = PresetField.apply(base, PresetField.Kind.FIXED_DELAY, "-3000000000");
+        assertEquals(DelayRule.MIN_DELAY_TICKS, edited.fixedDelayTicks());
+    }
+
+    @Test
     void labelKeysFollowTheKindName() {
         assertEquals("ahtools.preset.fixed_price", PresetField.labelKey(PresetField.Kind.FIXED_PRICE));
         assertEquals("ahtools.preset.validate_hotbar", PresetField.labelKey(PresetField.Kind.VALIDATE_HOTBAR));

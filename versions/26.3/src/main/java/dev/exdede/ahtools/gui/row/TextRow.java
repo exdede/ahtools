@@ -44,12 +44,14 @@ public final class TextRow extends BaseRow {
     @Override
     public boolean capturingInput() { return editing; }
 
+    /** Nothing was typed, so there is nothing to commit: the text on screen may be a word for an empty value. */
+    private boolean untouched() { return buffer.equals(current.get()); }
+
     @Override
     public void finishEditing() {
         if (!editing) return;
         editing = false;
-        // An untouched value is not committed: "$1.5K" on screen may stand for 1549.
-        if (enterOnly || buffer.equals(current.get())) return;
+        if (enterOnly || untouched()) return;
         try {
             onCommit.accept(buffer);
         }
@@ -90,6 +92,10 @@ public final class TextRow extends BaseRow {
                 return true;
             }
             case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
+                if (untouched()) {
+                    editing = false;
+                    return true;
+                }
                 try {
                     onCommit.accept(buffer);
                     editing = false;

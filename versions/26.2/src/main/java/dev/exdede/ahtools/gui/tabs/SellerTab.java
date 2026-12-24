@@ -91,15 +91,9 @@ public final class SellerTab {
 
     /** Direction is plus or minus one; the list wraps either way. */
     static void cyclePreset(int direction) {
-        List<Preset> presets = AhTools.INSTANCE.presets().presets();
-        if (presets.isEmpty()) return;
-        String current = AhTools.INSTANCE.presets().selectedName();
-        int index = 0;
-        for (int i = 0; i < presets.size(); i++) {
-            if (presets.get(i).name().equals(current)) index = i;
-        }
-        int next = Math.floorMod(index + direction, presets.size());
-        AhTools.INSTANCE.presets().select(presets.get(next).name());
+        Preset next = AhTools.INSTANCE.presets().neighbour(direction);
+        if (next == null) return;
+        AhTools.INSTANCE.presets().select(next.name());
         AhTools.INSTANCE.presets().save();
     }
 }

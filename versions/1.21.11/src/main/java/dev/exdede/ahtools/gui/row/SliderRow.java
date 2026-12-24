@@ -40,6 +40,20 @@ public final class SliderRow extends BaseRow {
     @Override
     public boolean capturingInput() { return editing; }
 
+    /** Without this the row kept every key press, and a text field clicked next got none. */
+    @Override
+    public void finishEditing() {
+        if (!editing) return;
+        editing = false;
+        try {
+            setting.set(Integer.parseInt(buffer.trim()));
+            onChange.run();
+        }
+        catch (NumberFormatException e) {
+            errorFrames = ERROR_FRAMES;
+        }
+    }
+
     @Override
     public void render(DrawContext context, TextRenderer font, int x, int y, int width, int mouseX, int mouseY) {
         renderBackground(context, x, y, width, mouseX, mouseY);

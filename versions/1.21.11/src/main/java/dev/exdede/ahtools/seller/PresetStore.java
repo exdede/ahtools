@@ -53,6 +53,18 @@ public final class PresetStore {
         this.selectedName = name == null ? "" : name;
     }
 
+    /**
+     * The preset one step before or after the selected one, wrapping around, or
+     * null when there are none. With nothing selected, a step forward lands on
+     * the first and a step back on the last.
+     */
+    public Preset neighbour(int direction) {
+        if (presets.isEmpty()) return null;
+        int index = presets.indexOf(selected());
+        if (index < 0) index = direction > 0 ? -1 : 0;
+        return presets.get(Math.floorMod(index + direction, presets.size()));
+    }
+
     /** Adds the preset, replacing any existing one with the same name. Loading and tests only; the GUI uses add and rename. */
     public void put(Preset preset) {
         presets.removeIf(p -> p.name().equals(preset.name()));

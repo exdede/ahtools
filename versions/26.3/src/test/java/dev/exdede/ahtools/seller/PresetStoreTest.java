@@ -157,4 +157,16 @@ class PresetStoreTest {
         reloaded.load();
         assertNotNull(reloaded.find("New"));
     }
+
+    @Test
+    void steppingThroughPresetsStartsAtTheEndsWhenNoneIsSelected() {
+        PresetStore store = new PresetStore(java.nio.file.Path.of("unused.json"));
+        assertNull(store.neighbour(1));
+        for (String name : new String[] {"a", "b", "c"}) store.add(Preset.defaults(name));
+        assertEquals("a", store.neighbour(1).name());
+        assertEquals("c", store.neighbour(-1).name());
+        store.select("c");
+        assertEquals("a", store.neighbour(1).name());
+        assertEquals("b", store.neighbour(-1).name());
+    }
 }

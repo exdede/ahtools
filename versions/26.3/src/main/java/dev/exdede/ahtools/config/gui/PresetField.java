@@ -42,16 +42,16 @@ public final class PresetField {
             case NAME -> p.name();
             case EXPECTED_ITEM -> p.expectedItem().isBlank() ? "any" : p.expectedItem();
             case PRICING_MODE -> p.pricingMode().name();
-            case FIXED_PRICE -> Money.format(p.fixedPrice());
-            case MIN_PRICE -> Money.format(p.minPrice());
-            case MAX_PRICE -> Money.format(p.maxPrice());
-            case STEP -> Money.format(p.step());
-            case MAX_PRICE_CAP -> Money.format(p.maxPriceCap());
+            case FIXED_PRICE -> Money.exact(p.fixedPrice());
+            case MIN_PRICE -> Money.exact(p.minPrice());
+            case MAX_PRICE -> Money.exact(p.maxPrice());
+            case STEP -> Money.exact(p.step());
+            case MAX_PRICE_CAP -> Money.exact(p.maxPriceCap());
             case DELAY_MODE -> p.delayMode().name();
             case FIXED_DELAY -> String.valueOf(p.fixedDelayTicks());
             case MIN_DELAY -> String.valueOf(p.minDelayTicks());
             case MAX_DELAY -> String.valueOf(p.maxDelayTicks());
-            case COST_PER_ITEM -> Money.format(p.costPerItem());
+            case COST_PER_ITEM -> Money.exact(p.costPerItem());
             case VALIDATE_HOTBAR -> p.validateHotbar() ? "on" : "off";
         };
     }
@@ -131,7 +131,7 @@ public final class PresetField {
     private static int ticks(String raw) {
         Long value = Money.parseOrNull(raw);
         if (value == null) throw new IllegalArgumentException("not a tick count: " + raw);
-        return Math.max(DelayRule.MIN_DELAY_TICKS, (int) Math.min(value, 1200L));
+        return (int) Math.max(DelayRule.MIN_DELAY_TICKS, Math.min(value, 1200L));
     }
 
     private static Preset rebuild(Preset ignored, String name, String expectedItem, Preset.PricingMode pricingMode,

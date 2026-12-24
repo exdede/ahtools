@@ -54,10 +54,23 @@ public final class Money {
     public static String format(long value) {
         String sign = value < 0 ? "-" : "";
         long abs = Math.abs(value);
-        if (abs >= 1_000_000_000L) return sign + "$" + trim(abs / 1_000_000_000.0) + "B";
-        if (abs >= 1_000_000L) return sign + "$" + trim(abs / 1_000_000.0) + "M";
+        // Each unit starts where the one below would round up to "1000".
+        if (abs >= 999_950_000L) return sign + "$" + trim(abs / 1_000_000_000.0) + "B";
+        if (abs >= 999_950L) return sign + "$" + trim(abs / 1_000_000.0) + "M";
         if (abs >= 1_000L) return sign + "$" + trim(abs / 1_000.0) + "K";
         return sign + "$" + abs;
+    }
+
+    /**
+     * The shorthand when it stands for exactly this value, otherwise every
+     * digit ("$15,250"). For a value the player can edit: what is shown is what
+     * the edit starts from, so it must parse back to the same number.
+     */
+    public static String exact(long value) {
+        String shorthand = format(value);
+        Long parsed = parseOrNull(shorthand);
+        if (parsed != null && parsed == value) return shorthand;
+        return (value < 0 ? "-$" : "$") + String.format(java.util.Locale.ROOT, "%,d", Math.abs(value));
     }
 
     private static String trim(double scaled) {
