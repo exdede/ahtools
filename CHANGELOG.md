@@ -5,6 +5,10 @@
 - Fixed: pressing Enter in a price field without changing it saved the rounded price on screen, so 15,250 became 15,300. Preset prices that don't fit the short form are now shown in full.
 - Fixed: after right clicking a delay slider to type a number, other text fields got no key presses until you pressed Enter or Escape. Clicking elsewhere now saves the number.
 - Fixed: with no preset selected, the arrow in AH Seller skipped the first one.
+- New: the Statistics tab shows the profit of the last 30 days as a small bar chart. Losses go below the line, and pointing at a bar shows the date and the exact amount. It fills up from this version on.
+- Fixed: when two items you sell have the same name, a sale is matched by its price too, so each one gets its own cost and the profit is right.
+- Fixed: a typed price that can be read two ways, like `1,5k` or `12.500`, is refused instead of saved as something else. `1.5k`, `15,250` and `15000` work as before.
+- Fixed: while the seller waits on full auction slots, one missed answer from long ago no longer counts towards stopping it.
 
 ## 1.1.0
 
