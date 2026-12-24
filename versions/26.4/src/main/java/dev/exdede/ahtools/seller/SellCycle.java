@@ -393,6 +393,10 @@ public final class SellCycle {
                 case LISTINGS_FULL -> {
                     effects.log("CHAT", line);
                     emptyHandStreak = 0;
+                    // The next probe can come hours after a miss and must not be
+                    // blamed for it. Not on a cooldown: that line can answer
+                    // another command, and a dead seller would never stop.
+                    noFeedbackRetries = 0;
                     phase = Phase.WAIT_FOR_SALE;
                     lastReprobeAtTick = tick;
                 }
