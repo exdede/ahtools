@@ -66,4 +66,23 @@ class PresetFieldTest {
         assertEquals("ahtools.preset.fixed_price", PresetField.labelKey(PresetField.Kind.FIXED_PRICE));
         assertEquals("ahtools.preset.validate_hotbar", PresetField.labelKey(PresetField.Kind.VALIDATE_HOTBAR));
     }
+
+    @Test
+    void refusesAnAmountThatCouldMeanTwoThings() {
+        Preset base = Preset.defaults("p");
+        for (String typed : new String[] {"1,5k", "15,5K", "2,5M", "12.500", "1.234.567", "1,500K", "1,50", "12.5"}) {
+            assertThrows(IllegalArgumentException.class,
+                () -> PresetField.apply(base, PresetField.Kind.FIXED_PRICE, typed), typed);
+        }
+    }
+
+    @Test
+    void takesTheUsualWaysToWriteAnAmount() {
+        Preset base = Preset.defaults("p");
+        String[] typed = {"15000", "15,250", "$1,234,567", "15 000", "1.5k", "$ 2.25M", "3b", "0"};
+        long[] amounts = {15_000L, 15_250L, 1_234_567L, 15_000L, 1_500L, 2_250_000L, 3_000_000_000L, 0L};
+        for (int i = 0; i < typed.length; i++) {
+            assertEquals(amounts[i], PresetField.apply(base, PresetField.Kind.FIXED_PRICE, typed[i]).fixedPrice(), typed[i]);
+        }
+    }
 }

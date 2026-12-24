@@ -4,6 +4,8 @@ import dev.exdede.ahtools.core.DelayRule;
 import dev.exdede.ahtools.seller.Preset;
 import dev.exdede.ahtools.tracker.Money;
 
+import java.util.regex.Pattern;
+
 /**
  * One editable preset field, kept out of the screen class so the parsing and
  * clamping rules have real tests. The screen only decides which kind to open a
@@ -122,8 +124,18 @@ public final class PresetField {
         };
     }
 
+    /**
+     * A typed amount. In much of Europe "1,5k" means 1,500 and "12.500" means
+     * 12,500, and Money, which reads the server's own text, would make them
+     * 15,000 and 13. So a comma only counts between groups of three digits, a
+     * point only before K, M or B, and anything else is refused, not guessed.
+     */
+    private static final Pattern TYPED_AMOUNT =
+        Pattern.compile("\\d+|\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?[kKmMbB]");
+
     private static long money(String raw) {
-        Long value = Money.parseOrNull(raw);
+        String typed = raw == null ? "" : raw.replaceAll("[~$ ]", "");
+        Long value = TYPED_AMOUNT.matcher(typed).matches() ? Money.parseOrNull(typed) : null;
         if (value == null || value < 0) throw new IllegalArgumentException("not a usable amount: " + raw);
         return value;
     }
