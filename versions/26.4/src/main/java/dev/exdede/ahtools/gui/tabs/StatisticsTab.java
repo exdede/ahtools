@@ -1,9 +1,11 @@
 package dev.exdede.ahtools.gui.tabs;
 
 import dev.exdede.ahtools.AhTools;
+import dev.exdede.ahtools.gui.ProfitChart;
 import dev.exdede.ahtools.gui.Theme;
 import dev.exdede.ahtools.gui.row.BaseRow;
 import dev.exdede.ahtools.gui.row.LabelRow;
+import dev.exdede.ahtools.gui.row.ProfitChartRow;
 import dev.exdede.ahtools.gui.row.Row;
 import dev.exdede.ahtools.gui.row.Rows;
 import dev.exdede.ahtools.mc.Tr;
@@ -12,7 +14,9 @@ import dev.exdede.ahtools.tracker.StatBucket;
 import dev.exdede.ahtools.tracker.StatsStore;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -34,7 +38,8 @@ public final class StatisticsTab {
             .withTooltip(Tr.t("ahtools.tip.stats_today")));
         rows.add(bucket(Tr.t("ahtools.stats.lifetime"), () -> stats.lifetime(null))
             .withTooltip(Tr.t("ahtools.tip.stats_lifetime")));
-        rows.add(Rows.label(""));
+        rows.add(new ProfitChartRow(Tr.t("ahtools.stats.chart"), () -> chart(stats))
+            .withTooltip(Tr.t("ahtools.tip.stats_chart")));
         for (String preset : stats.presetNames()) {
             String label = StatsStore.UNATTRIBUTED.equals(preset) ? Tr.t("ahtools.stats.unattributed") : preset;
             rows.add(bucket(label, () -> stats.lifetime(preset)).withTooltip(Tr.t(
@@ -54,6 +59,12 @@ public final class StatisticsTab {
             stats.resetLifetime();
         }).enterOnly().withTooltip(Tr.t("ahtools.tip.reset_lifetime")));
         return rows;
+    }
+
+    private static ProfitChart chart(StatsStore stats) {
+        Map<String, Long> profits = new HashMap<>();
+        stats.daily().forEach((day, total) -> profits.put(day, total.profit()));
+        return new ProfitChart(profits, stats.currentDay());
     }
 
     /**
