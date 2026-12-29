@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 - Fixed: pressing Enter in a price field without changing it saved the rounded price on screen, so 15,250 became 15,300. Preset prices that don't fit the short form are now shown in full.
 - Fixed: after right clicking a delay slider to type a number, other text fields got no key presses until you pressed Enter or Escape. Clicking elsewhere now saves the number.
